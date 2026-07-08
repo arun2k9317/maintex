@@ -1,0 +1,58 @@
+[
+  {
+    "id": "wl1",
+    "requestId": "r4",
+    "technicianId": "u-tech1",
+    "status": "completed",
+    "remarks": "Both AC units serviced, filters cleaned and gas pressure verified. Cooling normal.",
+    "photoUris": [],
+    "signatureUri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "startedAt": "2026-06-22T05:05:00.000Z",
+    "completedAt": "2026-06-22T08:25:00.000Z",
+    "createdAt": "2026-06-22T08:30:00.000Z"
+  },
+  {
+    "id": "wl2",
+    "requestId": "r3",
+    "technicianId": "u-tech3",
+    "status": "in_progress",
+    "remarks": "Lobby cleaning underway, clubhouse pending.",
+    "photoUris": [],
+    "startedAt": "2026-06-30T04:35:00.000Z",
+    "createdAt": "2026-06-30T04:35:00.000Z"
+  },
+  {
+    "id": "wl3",
+    "requestId": "r7",
+    "technicianId": "u-tech3",
+    "status": "completed",
+    "remarks": "Basement and garbage room treated. Next due in three months.",
+    "photoUris": [],
+    "signatureUri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "startedAt": "2026-06-20T04:10:00.000Z",
+    "completedAt": "2026-06-20T06:50:00.000Z",
+    "createdAt": "2026-06-20T07:00:00.000Z"
+  },
+  {
+    "id": "wl4",
+    "requestId": "r9",
+    "technicianId": "u-tech4",
+    "status": "in_progress",
+    "remarks": "Putty and primer coat done on living room walls. Dining pending.",
+    "photoUris": [],
+    "startedAt": "2026-06-28T03:40:00.000Z",
+    "createdAt": "2026-06-30T03:40:00.000Z"
+  },
+  {
+    "id": "wl5",
+    "requestId": "r11",
+    "technicianId": "u-tech1",
+    "status": "completed",
+    "remarks": "Routine AMC maintenance complete. Customer satisfied.",
+    "photoUris": [],
+    "signatureUri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "startedAt": "2026-06-12T05:05:00.000Z",
+    "completedAt": "2026-06-12T07:20:00.000Z",
+    "createdAt": "2026-06-12T07:30:00.000Z"
+  }
+]

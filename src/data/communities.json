@@ -1,0 +1,32 @@
+[
+  {
+    "id": "c1",
+    "name": "Green Meadows",
+    "address": "Sarjapur Road, Bellandur",
+    "city": "Bengaluru",
+    "totalFlats": 240,
+    "caretakerId": "u-ct1",
+    "amcServiceIds": ["s1", "s3", "s5", "s7"],
+    "createdAt": "2026-01-12T09:00:00.000Z"
+  },
+  {
+    "id": "c2",
+    "name": "Lake View Residency",
+    "address": "Powai, Hiranandani Gardens",
+    "city": "Mumbai",
+    "totalFlats": 180,
+    "caretakerId": "u-ct2",
+    "amcServiceIds": ["s1", "s2", "s4", "s5"],
+    "createdAt": "2026-02-03T09:00:00.000Z"
+  },
+  {
+    "id": "c3",
+    "name": "Palm Grove",
+    "address": "Gachibowli, Financial District",
+    "city": "Hyderabad",
+    "totalFlats": 120,
+    "caretakerId": null,
+    "amcServiceIds": ["s1", "s5", "s7", "s8"],
+    "createdAt": "2026-03-21T09:00:00.000Z"
+  }
+]

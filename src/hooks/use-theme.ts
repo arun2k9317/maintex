@@ -1,14 +1,10 @@
+import { useAppTheme } from '@/context/ThemeContext';
+
 /**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
+ * Returns the active palette plus the resolved theme name.
+ * Delegates to AppThemeProvider which handles user preference + system scheme.
  */
-
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'unspecified' ? 'light' : scheme;
-
-  return Colors[theme];
+  const { colors, scheme, isDark } = useAppTheme();
+  return { colors, scheme, isDark };
 }

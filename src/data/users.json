@@ -1,0 +1,142 @@
+[
+  {
+    "id": "u-admin1",
+    "name": "Aarav Mehta",
+    "email": "admin@maintex.com",
+    "password": "maintex123",
+    "phone": "+91 98800 10001",
+    "role": "admin",
+    "createdAt": "2026-01-01T08:00:00.000Z"
+  },
+  {
+    "id": "u-ct1",
+    "name": "Priya Nair",
+    "email": "caretaker.green@maintex.com",
+    "password": "maintex123",
+    "phone": "+91 98800 20001",
+    "role": "caretaker",
+    "communityId": "c1",
+    "createdAt": "2026-01-13T08:00:00.000Z"
+  },
+  {
+    "id": "u-ct2",
+    "name": "Rohan Iyer",
+    "email": "caretaker.lake@maintex.com",
+    "password": "maintex123",
+    "phone": "+91 98800 20002",
+    "role": "caretaker",
+    "communityId": "c2",
+    "createdAt": "2026-02-04T08:00:00.000Z"
+  },
+  {
+    "id": "u-res1",
+    "name": "Sneha Kapoor",
+    "email": "sneha@greenmeadows.com",
+    "password": "maintex123",
+    "phone": "+91 98800 30001",
+    "role": "resident",
+    "communityId": "c1",
+    "block": "A",
+    "flatNumber": "A-101",
+    "ownership": "owner",
+    "createdAt": "2026-01-20T08:00:00.000Z"
+  },
+  {
+    "id": "u-res2",
+    "name": "Karthik Reddy",
+    "email": "karthik@greenmeadows.com",
+    "password": "maintex123",
+    "phone": "+91 98800 30002",
+    "role": "resident",
+    "communityId": "c1",
+    "block": "B",
+    "flatNumber": "B-204",
+    "ownership": "tenant",
+    "createdAt": "2026-01-22T08:00:00.000Z"
+  },
+  {
+    "id": "u-res3",
+    "name": "Ananya Ghosh",
+    "email": "ananya@lakeview.com",
+    "password": "maintex123",
+    "phone": "+91 98800 30003",
+    "role": "resident",
+    "communityId": "c2",
+    "flatNumber": "1203",
+    "ownership": "owner",
+    "createdAt": "2026-02-10T08:00:00.000Z"
+  },
+  {
+    "id": "u-res4",
+    "name": "Imran Sheikh",
+    "email": "imran@lakeview.com",
+    "password": "maintex123",
+    "phone": "+91 98800 30004",
+    "role": "resident",
+    "communityId": "c2",
+    "flatNumber": "0805",
+    "ownership": "tenant",
+    "createdAt": "2026-02-14T08:00:00.000Z"
+  },
+  {
+    "id": "u-res5",
+    "name": "Divya Menon",
+    "email": "divya@palmgrove.com",
+    "password": "maintex123",
+    "phone": "+91 98800 30005",
+    "role": "resident",
+    "communityId": "c3",
+    "block": "C",
+    "flatNumber": "C-302",
+    "ownership": "owner",
+    "createdAt": "2026-03-25T08:00:00.000Z"
+  },
+  {
+    "id": "u-tech1",
+    "name": "Manoj Kumar",
+    "email": "manoj.tech@maintex.com",
+    "password": "maintex123",
+    "phone": "+91 98800 40001",
+    "role": "technician",
+    "staffType": "technician",
+    "skills": ["AC", "Electrical"],
+    "available": true,
+    "createdAt": "2026-01-15T08:00:00.000Z"
+  },
+  {
+    "id": "u-tech2",
+    "name": "Suresh Patel",
+    "email": "suresh.tech@maintex.com",
+    "password": "maintex123",
+    "phone": "+91 98800 40002",
+    "role": "technician",
+    "staffType": "technician",
+    "skills": ["Plumbing", "Carpentry"],
+    "available": true,
+    "createdAt": "2026-01-15T08:00:00.000Z"
+  },
+  {
+    "id": "u-tech3",
+    "name": "Lakshmi Devi",
+    "email": "lakshmi.help@maintex.com",
+    "password": "maintex123",
+    "phone": "+91 98800 40003",
+    "role": "technician",
+    "staffType": "helper",
+    "skills": ["Cleaning", "Pest Control"],
+    "available": true,
+    "createdAt": "2026-01-16T08:00:00.000Z"
+  },
+  {
+    "id": "u-tech4",
+    "name": "Vikram Singh",
+    "email": "vikram.tech@maintex.com",
+    "password": "maintex123",
+    "phone": "+91 98800 40004",
+    "role": "technician",
+    "staffType": "technician",
+    "skills": ["Painting", "General"],
+    "available": false,
+    "createdAt": "2026-01-18T08:00:00.000Z"
+  }
+]

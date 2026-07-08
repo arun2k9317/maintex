@@ -1,56 +1,63 @@
-# Welcome to your Expo app 👋
+# Maintex
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A B2B2C facility-management mobile app built with **Expo (Expo Router)**, **React Native**, and **TypeScript**.
 
-## Get started
+The app currently runs entirely on **dummy JSON data** with state managed through the **Context API**. The service layer (`src/services/api.ts`) mimics an async backend so screens can be wired to a real PostgreSQL API later by swapping that one file.
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Getting started
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Then press `a` (Android), `i` (iOS), or `w` (web), or scan the QR code with Expo Go.
 
-### Other setup steps
+## Demo logins
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Every demo account uses the password **`maintex123`**. The login screen also has quick-fill chips for each role.
 
-## Learn more
+| Role       | Email                            |
+| ---------- | -------------------------------- |
+| Admin      | `admin@maintex.com`              |
+| Caretaker  | `caretaker.green@maintex.com`    |
+| Resident   | `sneha@greenmeadows.com`         |
+| Technician | `manoj.tech@maintex.com`         |
 
-To learn more about developing your project with Expo, look at the following resources:
+Login routes each user to a role-specific tab dashboard.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Roles & capabilities
 
-## Join the community
+- **Admin** — master dashboard, assign requests to technicians, CRUD services, view staff & communities, monthly reports.
+- **Caretaker / Association** — community dashboard, manage residents, raise requests, consolidated reports.
+- **Resident** — raise requests from the AMC catalog, track live status, see assigned technician.
+- **Technician** — daily task list, update status, attach post-work photos (`expo-image-picker`), capture a digital signature (`react-native-signature-canvas`) to close a task.
 
-Join our community of developers creating universal apps.
+## Project structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+src/
+  app/                     # Expo Router (file-based routes)
+    _layout.tsx            # Root stack + AuthProvider + route guard
+    index.tsx              # Login screen (role-based routing)
+    (admin)/               # Admin tab group
+    (caretaker)/           # Caretaker tab group
+    (resident)/            # Resident tab group
+    (technician)/          # Technician tab group
+    request/[id].tsx       # Shared request detail (assign / track / complete)
+  components/              # Reusable UI kit (Screen, Card, Button, Badge, ...)
+  constants/theme.ts       # Monochrome design tokens
+  context/AuthContext.tsx  # Auth state via Context API
+  hooks/                   # useTheme, useAsync
+  services/api.ts          # Simulated backend over the dummy data
+  types/index.ts           # Domain interfaces
+  data/                    # Dummy JSON fixtures
+```
+
+## Data model
+
+See `src/types/index.ts` for the full contract: `User` (Admin/Caretaker/Resident/Technician), `Community`, `Service`, `ServiceRequest`, and `WorkLog`. The JSON files in `src/data` conform to these types and are the seed for the eventual PostgreSQL schema.
+
+## Design
+
+Monochromatic, minimalist grayscale theme with light/dark support. Status and priority are communicated through pill weight/fill rather than colour to stay on-brand.

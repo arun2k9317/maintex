@@ -1,98 +1,196 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Button, Text, TextField, ThemeToggle } from '@/components';
+import { Palette, Radius, Spacing } from '@/constants/theme';
+import { HOME_ROUTE, useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/hooks/use-theme';
+import type { UserRole } from '@/types';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+/** Demo accounts shown as quick-fill chips (all share the same password). */
+const DEMO_ACCOUNTS: { role: UserRole; label: string; email: string }[] = [
+  { role: 'admin', label: 'Admin', email: 'admin@maintex.com' },
+  { role: 'caretaker', label: 'Caretaker', email: 'caretaker.green@maintex.com' },
+  { role: 'resident', label: 'Resident', email: 'sneha@greenmeadows.com' },
+  { role: 'technician', label: 'Technician', email: 'manoj.tech@maintex.com' },
+];
+
+const DEMO_PASSWORD = 'maintex123';
+
+export default function LoginScreen() {
+  const { colors, isDark } = useTheme();
+  const router = useRouter();
+  const { login, isAuthenticating } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleLogin = async () => {
+    setError(null);
+    if (!email.trim() || !password) {
+      setError('Enter your email and password to continue.');
+      return;
+    }
+    const user = await login(email, password);
+    if (!user) {
+      setError('Invalid credentials. Try a demo account below.');
+      return;
+    }
+    // Route to the dashboard that matches the authenticated user's role.
+    router.replace(HOME_ROUTE[user.role] as never);
+  };
+
+  const fillDemo = (account: (typeof DEMO_ACCOUNTS)[number]) => {
+    setEmail(account.email);
+    setPassword(DEMO_PASSWORD);
+    setError(null);
+  };
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <SafeAreaView style={[styles.safe, { backgroundColor: isDark ? colors.background : Palette.navy900 }]}>
+      <View style={styles.themeToggleWrap}>
+        <ThemeToggle />
+      </View>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.container}>
+          {/* ── Branded header ────────────────────────────── */}
+          <View style={styles.brand}>
+            <View style={[styles.logo, { backgroundColor: Palette.sand300 }]}>
+              <Text variant="title" style={{ color: Palette.navy900 }}>
+                M
+              </Text>
+            </View>
+            <Text variant="display" style={{ color: Palette.white }}>
+              Maintex
+            </Text>
+            <Text variant="body" style={{ color: Palette.navy300, textAlign: 'center' }}>
+              Facility management, simplified.
+            </Text>
+          </View>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+          {/* ── Login form on a rounded card ──────────────── */}
+          <View
+            style={[
+              styles.formCard,
+              {
+                backgroundColor: isDark ? colors.surface : Palette.navy800,
+                borderColor: isDark ? colors.border : Palette.navy700,
+              },
+            ]}
+          >
+            <TextField
+              label="Email"
+              placeholder="you@maintex.com"
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+              value={email}
+              onChangeText={setEmail}
+            />
+            <TextField
+              label="Password"
+              placeholder="••••••••"
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+              onSubmitEditing={handleLogin}
+            />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+            {error && (
+              <Text variant="caption" style={[styles.error, { color: Palette.coral300 }]}>
+                {error}
+              </Text>
+            )}
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+            <Button
+              label="Sign in"
+              onPress={handleLogin}
+              loading={isAuthenticating}
+              fullWidth
+            />
+          </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+          {/* ── Demo account chips ────────────────────────── */}
+          <View style={styles.demo}>
+            <Text variant="caption" style={{ color: Palette.navy400 }}>
+              QUICK DEMO LOGIN
+            </Text>
+            <View style={styles.chips}>
+              {DEMO_ACCOUNTS.map((account) => (
+                <Pressable
+                  key={account.role}
+                  onPress={() => fillDemo(account)}
+                  style={[styles.chip, { borderColor: Palette.coral300, backgroundColor: isDark ? 'transparent' : Palette.navy700 }]}
+                >
+                  <Text variant="label" style={{ color: Palette.coral300 }}>
+                    {account.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text variant="caption" style={{ color: Palette.navy400 }}>
+              Password for every demo account: {DEMO_PASSWORD}
+            </Text>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  themeToggleWrap: {
+    alignItems: 'flex-end',
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.sm,
+  },
+  flex: { flex: 1 },
   container: {
     flex: 1,
+    paddingHorizontal: Spacing.xl,
     justifyContent: 'center',
+    gap: Spacing.xxl,
+  },
+  brand: { alignItems: 'center', gap: Spacing.sm },
+  logo: {
+    width: 64,
+    height: 64,
+    borderRadius: Radius.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.sm,
+  },
+  formCard: {
+    gap: Spacing.md,
+    borderWidth: 1,
+    borderRadius: Radius.xl,
+    padding: Spacing.xl,
+  },
+  error: { textAlign: 'center' },
+  demo: { gap: Spacing.sm, alignItems: 'center' },
+  chips: {
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
+    flexWrap: 'wrap',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    gap: Spacing.sm,
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  chip: {
+    borderWidth: 1,
+    borderRadius: Radius.pill,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
   },
 });

@@ -8,7 +8,7 @@
     "scheme": "maintex",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png"
     },
     "android": {
       "adaptiveIcon": {
@@ -28,17 +28,29 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0A0A0A",
           "android": {
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 76
           }
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Maintex needs access to your photos to attach post-work images to a task.",
+          "cameraPermission": "Maintex needs camera access to capture post-work photos."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Maintex needs camera access to capture post-work photos."
+        }
       ]
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": true
     }
   }
 }

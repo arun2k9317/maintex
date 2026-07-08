@@ -1,0 +1,74 @@
+[
+  {
+    "id": "s1",
+    "name": "AC Maintenance",
+    "category": "AC",
+    "description": "Periodic servicing of split and window air conditioners including filter cleaning and gas check.",
+    "basePrice": 1499,
+    "estimatedDurationMins": 60,
+    "active": true
+  },
+  {
+    "id": "s2",
+    "name": "AC Deep Clean",
+    "category": "AC",
+    "description": "Chemical foam deep cleaning of indoor and outdoor AC units.",
+    "basePrice": 999,
+    "estimatedDurationMins": 45,
+    "active": true
+  },
+  {
+    "id": "s3",
+    "name": "Plumbing Repair",
+    "category": "Plumbing",
+    "description": "Leak fixing, tap and pipe repairs, and bathroom fitting replacement.",
+    "basePrice": 599,
+    "estimatedDurationMins": 40,
+    "active": true
+  },
+  {
+    "id": "s4",
+    "name": "Electrical Fitting",
+    "category": "Electrical",
+    "description": "Switchboard, wiring, fan and light installation and fault diagnosis.",
+    "basePrice": 699,
+    "estimatedDurationMins": 50,
+    "active": true
+  },
+  {
+    "id": "s5",
+    "name": "Deep Cleaning",
+    "category": "Cleaning",
+    "description": "Full home or common-area deep cleaning with sanitisation.",
+    "basePrice": 1299,
+    "estimatedDurationMins": 120,
+    "active": true
+  },
+  {
+    "id": "s6",
+    "name": "Interior Painting",
+    "category": "Painting",
+    "description": "Wall preparation, putty and two-coat interior emulsion painting.",
+    "basePrice": 4999,
+    "estimatedDurationMins": 480,
+    "active": true
+  },
+  {
+    "id": "s7",
+    "name": "Pest Control",
+    "category": "Pest Control",
+    "description": "General pest, cockroach and termite control treatment.",
+    "basePrice": 899,
+    "estimatedDurationMins": 60,
+    "active": true
+  },
+  {
+    "id": "s8",
+    "name": "Carpentry Work",
+    "category": "Carpentry",
+    "description": "Door, hinge, furniture and modular fitting repairs.",
+    "basePrice": 799,
+    "estimatedDurationMins": 90,
+    "active": false
+  }
+]
