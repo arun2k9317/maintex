@@ -166,5 +166,34 @@
     "scheduledFor": "2026-06-12T05:00:00.000Z",
     "createdAt": "2026-06-08T06:00:00.000Z",
     "updatedAt": "2026-06-12T07:30:00.000Z"
+  },
+  {
+    "id": "r-pub1",
+    "ticketNo": "MTX-2001",
+    "serviceId": "s3",
+    "raisedById": "u-pub1",
+    "raisedByRole": "public",
+    "assignedTechnicianId": null,
+    "status": "pending",
+    "priority": "medium",
+    "description": "Leaky kitchen faucet, needs replacement.",
+    "address": "Flat 402, Shanti Vihar, MG Road, Pune",
+    "createdAt": "2026-07-08T08:00:00.000Z",
+    "updatedAt": "2026-07-08T08:00:00.000Z"
+  },
+  {
+    "id": "r-pub2",
+    "ticketNo": "MTX-2002",
+    "serviceId": "s1",
+    "raisedById": "u-pub1",
+    "raisedByRole": "public",
+    "assignedTechnicianId": "u-tech1",
+    "status": "assigned",
+    "priority": "high",
+    "description": "AC unit making loud grinding noise, won't turn on.",
+    "scheduledFor": "2026-07-10T10:00:00.000Z",
+    "address": "Flat 402, Shanti Vihar, MG Road, Pune",
+    "createdAt": "2026-07-08T09:00:00.000Z",
+    "updatedAt": "2026-07-08T09:00:00.000Z"
   }
 ]

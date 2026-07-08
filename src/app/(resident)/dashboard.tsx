@@ -8,29 +8,50 @@ import {
   SignOutButton,
   StatusProgressBar,
   Text,
+  AmcTracker,
+  Card,
 } from '@/components';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/use-async';
-import { findCommunity, listRequests } from '@/services/api';
+import { findCommunity, listRequests, getAmcUsageForFlat } from '@/services/api';
 
 export default function ResidentDashboard() {
   const { user } = useAuth();
   const router = useRouter();
-  const resident = user && user.role === 'resident' ? user : undefined;
-  const community = findCommunity(resident?.communityId);
+  
+  const isResident = user?.role === 'resident';
+  const isPublic = user?.role === 'public';
+
+  const resident = isResident ? (user as any) : undefined;
+  const publicUser = isPublic ? (user as any) : undefined;
+  const community = resident ? findCommunity(resident.communityId) : undefined;
 
   const { data, loading } = useAsync(
-    () => listRequests({ raisedById: resident?.id }),
-    [resident?.id],
+    () => listRequests({ raisedById: user?.id }),
+    [user?.id],
+  );
+  const amcUsage = useAsync(
+    () =>
+      isResident && resident
+        ? getAmcUsageForFlat(resident.communityId, resident.flatNumber)
+        : Promise.resolve([]),
+    [user?.id],
   );
   const rows = data ?? [];
   const active = rows.filter((r) => r.status !== 'completed' && r.status !== 'cancelled');
 
+  let subtitle = undefined;
+  if (isResident && resident) {
+    subtitle = `${community?.name ?? ''} · Flat ${resident.flatNumber}`;
+  } else if (isPublic && publicUser) {
+    subtitle = `One-time service customer · ${publicUser.address}`;
+  }
+
   return (
     <Screen
-      title={`Hi, ${resident?.name.split(' ')[0] ?? 'there'}`}
-      subtitle={resident ? `${community?.name ?? ''} · Flat ${resident.flatNumber}` : undefined}
+      title={`Hi, ${user?.name.split(' ')[0] ?? 'there'}`}
+      subtitle={subtitle}
       headerRight={<SignOutButton />}
     >
       {rows.length > 0 && (
@@ -44,6 +65,14 @@ export default function ResidentDashboard() {
             cancelled: rows.filter((r) => r.status === 'cancelled').length,
           }}
         />
+      )}
+
+      {/* ── Resident's Flat AMC Quotas ──────────────── */}
+      {isResident && !amcUsage.loading && amcUsage.data && amcUsage.data.length > 0 && (
+        <Card style={styles.amcCard}>
+          <Text variant="heading" style={{ fontSize: 16 }}>My Flat's AMC Quotas</Text>
+          <AmcTracker usageList={amcUsage.data} />
+        </Card>
       )}
 
       <Text variant="heading" style={styles.sectionTitle}>
@@ -70,4 +99,5 @@ export default function ResidentDashboard() {
 const styles = StyleSheet.create({
   sectionTitle: { marginTop: Spacing.lg },
   loader: { paddingVertical: Spacing.xxl },
+  amcCard: { marginTop: Spacing.lg, gap: Spacing.md },
 });

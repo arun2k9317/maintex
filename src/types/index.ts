@@ -6,7 +6,7 @@
  * JSON files in `src/data` in sync with these types.
  */
 
-export type UserRole = 'admin' | 'caretaker' | 'resident' | 'technician';
+export type UserRole = 'admin' | 'caretaker' | 'resident' | 'technician' | 'public';
 
 /** A field staff member is either a skilled technician or a helper. */
 export type StaffType = 'technician' | 'helper';
@@ -47,6 +47,12 @@ export interface ResidentUser extends BaseUser {
   ownership: Ownership;
 }
 
+/** General public user not associated with any community. */
+export interface PublicUser extends BaseUser {
+  role: 'public';
+  address: string;
+}
+
 /** Field staff member who fulfils service requests. */
 export interface TechnicianUser extends BaseUser {
   role: 'technician';
@@ -59,7 +65,33 @@ export type User =
   | AdminUser
   | CaretakerUser
   | ResidentUser
+  | PublicUser
   | TechnicianUser;
+
+export interface AmcContract {
+  plumbingChecksPerFlat: number;
+  electricalChecksPerFlat: number;
+  hvacChecksPerFlat: number;
+  deepCleaningsPerFlat: number;
+  pestControlsPerFlat: number;
+  emergencyCallsPerFlat: number;
+  commonDeepCleanings: number;
+  commonPestControls: number;
+}
+
+export interface AmcServiceUsage {
+  categoryLabel: string;
+  categoryKey: string;
+  allowed: number;
+  completed: number;
+  pending: number; // quota remaining (allowed - completed)
+  icon: string;
+}
+
+export interface CommunityAmcStats {
+  flatUsageSummary: AmcServiceUsage[];
+  commonUsage: AmcServiceUsage[];
+}
 
 /** A flat association / gated community managed by Maintex. */
 export interface Community {
@@ -72,6 +104,7 @@ export interface Community {
   caretakerId: string | null;
   /** Services included in this community's AMC catalog. */
   amcServiceIds: string[];
+  amcContract?: AmcContract;
   createdAt: string;
 }
 
@@ -110,10 +143,12 @@ export interface ServiceRequest {
   id: string;
   ticketNo: string;
   serviceId: string;
-  communityId: string;
+  communityId?: string;
   /** Present when the request is for a specific flat. */
   flatNumber?: string;
-  /** User who created the request (resident or caretaker). */
+  /** Present when a request is raised by a public user. */
+  address?: string;
+  /** User who created the request (resident, caretaker or public). */
   raisedById: string;
   raisedByRole: UserRole;
   assignedTechnicianId: string | null;

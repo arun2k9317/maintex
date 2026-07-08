@@ -20,6 +20,7 @@ const DEMO_ACCOUNTS: { role: UserRole; label: string; email: string }[] = [
   { role: 'admin', label: 'Admin', email: 'admin@maintex.com' },
   { role: 'caretaker', label: 'Caretaker', email: 'caretaker.green@maintex.com' },
   { role: 'resident', label: 'Resident', email: 'sneha@greenmeadows.com' },
+  { role: 'public', label: 'Public User', email: 'amit.public@maintex.com' },
   { role: 'technician', label: 'Technician', email: 'manoj.tech@maintex.com' },
 ];
 

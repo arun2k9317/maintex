@@ -22,6 +22,8 @@ import type {
   TechnicianUser,
   User,
   WorkLog,
+  AmcServiceUsage,
+  CommunityAmcStats,
 } from '@/types';
 
 // Mutable in-memory stores seeded from the fixtures (deep cloned so edits made
@@ -188,8 +190,9 @@ export async function getRequestById(
 
 export interface NewRequestInput {
   serviceId: string;
-  communityId: string;
+  communityId?: string;
   flatNumber?: string;
+  address?: string;
   raisedById: string;
   raisedByRole: ServiceRequest['raisedByRole'];
   priority: RequestPriority;
@@ -292,4 +295,204 @@ export async function getRequestSummary(
     completed: rows.filter((r) => r.status === 'completed').length,
     cancelled: rows.filter((r) => r.status === 'cancelled').length,
   };
+}
+
+// ---------------------------------------------------------------------------
+// AMC (Annual Maintenance Contract) Quota Management
+// ---------------------------------------------------------------------------
+
+export async function getAmcUsageForFlat(
+  communityId: string,
+  flatNumber: string,
+): Promise<AmcServiceUsage[]> {
+  const community = findCommunity(communityId);
+  const amc = community?.amcContract;
+
+  if (!amc) {
+    return [];
+  }
+
+  // Get completed requests for this flat
+  const completedRequests = requests.filter(
+    (r) =>
+      r.communityId === communityId &&
+      r.flatNumber === flatNumber &&
+      r.status === 'completed',
+  );
+
+  const getCount = (filterFn: (r: ServiceRequest) => boolean) =>
+    completedRequests.filter(filterFn).length;
+
+  return [
+    {
+      categoryLabel: 'Plumbing Checks',
+      categoryKey: 'plumbingChecksPerFlat',
+      allowed: amc.plumbingChecksPerFlat,
+      completed: getCount((r) => {
+        const s = findService(r.serviceId);
+        return s?.category === 'Plumbing';
+      }),
+      pending: 0,
+      icon: 'water-outline',
+    },
+    {
+      categoryLabel: 'Electrical Checks',
+      categoryKey: 'electricalChecksPerFlat',
+      allowed: amc.electricalChecksPerFlat,
+      completed: getCount((r) => {
+        const s = findService(r.serviceId);
+        return s?.category === 'Electrical';
+      }),
+      pending: 0,
+      icon: 'flash-outline',
+    },
+    {
+      categoryLabel: 'HVAC Checks',
+      categoryKey: 'hvacChecksPerFlat',
+      allowed: amc.hvacChecksPerFlat,
+      completed: getCount((r) => {
+        const s = findService(r.serviceId);
+        return s?.category === 'AC';
+      }),
+      pending: 0,
+      icon: 'snow-outline',
+    },
+    {
+      categoryLabel: 'Deep Cleaning',
+      categoryKey: 'deepCleaningsPerFlat',
+      allowed: amc.deepCleaningsPerFlat,
+      completed: getCount((r) => {
+        const s = findService(r.serviceId);
+        return s?.category === 'Cleaning';
+      }),
+      pending: 0,
+      icon: 'brush-outline',
+    },
+    {
+      categoryLabel: 'Pest Control',
+      categoryKey: 'pestControlsPerFlat',
+      allowed: amc.pestControlsPerFlat,
+      completed: getCount((r) => {
+        const s = findService(r.serviceId);
+        return s?.category === 'Pest Control';
+      }),
+      pending: 0,
+      icon: 'bug-outline',
+    },
+    {
+      categoryLabel: 'Emergency Calls',
+      categoryKey: 'emergencyCallsPerFlat',
+      allowed: amc.emergencyCallsPerFlat,
+      completed: getCount((r) => r.priority === 'high'),
+      pending: 0,
+      icon: 'alert-circle-outline',
+    },
+  ].map((item) => ({
+    ...item,
+    pending: Math.max(0, item.allowed - item.completed),
+  }));
+}
+
+export async function getAmcUsageForCommunity(
+  communityId: string,
+): Promise<CommunityAmcStats> {
+  const community = findCommunity(communityId);
+  const amc = community?.amcContract;
+  const totalFlats = community?.totalFlats ?? 0;
+
+  if (!amc) {
+    return { flatUsageSummary: [], commonUsage: [] };
+  }
+
+  // Get completed requests for this community
+  const communityRequests = requests.filter(
+    (r) => r.communityId === communityId && r.status === 'completed',
+  );
+
+  const flatRequests = communityRequests.filter((r) => !!r.flatNumber);
+  const commonRequests = communityRequests.filter((r) => !r.flatNumber);
+
+  const getFlatCount = (filterFn: (r: ServiceRequest) => boolean) =>
+    flatRequests.filter(filterFn).length;
+
+  const getCommonCount = (filterFn: (r: ServiceRequest) => boolean) =>
+    commonRequests.filter(filterFn).length;
+
+  const flatUsageSummary = [
+    {
+      categoryLabel: 'Plumbing Checks',
+      categoryKey: 'plumbingChecksPerFlat',
+      allowed: amc.plumbingChecksPerFlat * totalFlats,
+      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'Plumbing'),
+      pending: 0,
+      icon: 'water-outline',
+    },
+    {
+      categoryLabel: 'Electrical Checks',
+      categoryKey: 'electricalChecksPerFlat',
+      allowed: amc.electricalChecksPerFlat * totalFlats,
+      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'Electrical'),
+      pending: 0,
+      icon: 'flash-outline',
+    },
+    {
+      categoryLabel: 'HVAC Checks',
+      categoryKey: 'hvacChecksPerFlat',
+      allowed: amc.hvacChecksPerFlat * totalFlats,
+      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'AC'),
+      pending: 0,
+      icon: 'snow-outline',
+    },
+    {
+      categoryLabel: 'Deep Cleaning',
+      categoryKey: 'deepCleaningsPerFlat',
+      allowed: amc.deepCleaningsPerFlat * totalFlats,
+      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'Cleaning'),
+      pending: 0,
+      icon: 'brush-outline',
+    },
+    {
+      categoryLabel: 'Pest Control',
+      categoryKey: 'pestControlsPerFlat',
+      allowed: amc.pestControlsPerFlat * totalFlats,
+      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'Pest Control'),
+      pending: 0,
+      icon: 'bug-outline',
+    },
+    {
+      categoryLabel: 'Emergency Calls',
+      categoryKey: 'emergencyCallsPerFlat',
+      allowed: amc.emergencyCallsPerFlat * totalFlats,
+      completed: getFlatCount((r) => r.priority === 'high'),
+      pending: 0,
+      icon: 'alert-circle-outline',
+    },
+  ].map((item) => ({
+    ...item,
+    pending: Math.max(0, item.allowed - item.completed),
+  }));
+
+  const commonUsage = [
+    {
+      categoryLabel: 'Common Deep Cleaning',
+      categoryKey: 'commonDeepCleanings',
+      allowed: amc.commonDeepCleanings,
+      completed: getCommonCount((r) => findService(r.serviceId)?.category === 'Cleaning'),
+      pending: 0,
+      icon: 'business-outline',
+    },
+    {
+      categoryLabel: 'Common Pest Control',
+      categoryKey: 'commonPestControls',
+      allowed: amc.commonPestControls,
+      completed: getCommonCount((r) => findService(r.serviceId)?.category === 'Pest Control'),
+      pending: 0,
+      icon: 'leaf-outline',
+    },
+  ].map((item) => ({
+    ...item,
+    pending: Math.max(0, item.allowed - item.completed),
+  }));
+
+  return { flatUsageSummary, commonUsage };
 }

@@ -12,13 +12,14 @@ import { Text } from './Text';
 import { TextField } from './TextField';
 
 interface NewRequestFormProps {
-  communityId: string;
+  communityId?: string;
   raisedById: string;
   raisedByRole: UserRole;
   /** Fixed flat (resident) or undefined for a common-area / on-behalf request. */
   flatNumber?: string;
   /** Limit selectable services to a community's AMC catalog when provided. */
   allowedServiceIds?: string[];
+  initialAddress?: string;
   onCreated: () => void;
 }
 
@@ -30,6 +31,7 @@ export function NewRequestForm({
   raisedByRole,
   flatNumber,
   allowedServiceIds,
+  initialAddress,
   onCreated,
 }: NewRequestFormProps) {
   const { data: services } = useAsync(() => listServices(), []);
@@ -40,15 +42,18 @@ export function NewRequestForm({
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [priority, setPriority] = useState<RequestPriority>('medium');
   const [description, setDescription] = useState('');
+  const [address, setAddress] = useState(initialAddress ?? '');
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
     if (!serviceId || !description.trim()) return;
+    if (!communityId && !address.trim()) return;
     setSaving(true);
     await createRequest({
       serviceId,
       communityId,
       flatNumber,
+      address: communityId ? undefined : address.trim(),
       raisedById,
       raisedByRole,
       priority,
@@ -95,6 +100,18 @@ export function NewRequestForm({
         ))}
       </View>
 
+      {!communityId && (
+        <TextField
+          label="Service Address"
+          value={address}
+          onChangeText={setAddress}
+          placeholder="Where should the technician visit?"
+          multiline
+          numberOfLines={2}
+          style={styles.addressArea}
+        />
+      )}
+
       <TextField
         label="Describe the issue"
         value={description}
@@ -109,7 +126,7 @@ export function NewRequestForm({
         label="Submit request"
         onPress={submit}
         loading={saving}
-        disabled={!serviceId || !description.trim()}
+        disabled={!serviceId || !description.trim() || (!communityId && !address.trim())}
         fullWidth
       />
     </Card>
@@ -120,4 +137,5 @@ const styles = StyleSheet.create({
   form: { gap: Spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   textArea: { minHeight: 80, textAlignVertical: 'top' },
+  addressArea: { minHeight: 60, textAlignVertical: 'top' },
 });

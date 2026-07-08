@@ -129,8 +129,14 @@ export default function RequestDetail() {
             {data.description}
           </Text>
           <View style={styles.metaList}>
-            <Meta label="Community" value={community?.name ?? '—'} />
-            <Meta label="Location" value={data.flatNumber ? `Flat ${data.flatNumber}` : 'Common area'} />
+            {data.communityId ? (
+              <>
+                <Meta label="Community" value={community?.name ?? '—'} />
+                <Meta label="Location" value={data.flatNumber ? `Flat ${data.flatNumber}` : 'Common area'} />
+              </>
+            ) : (
+              <Meta label="Service Address" value={data.address ?? '—'} />
+            )}
             <Meta label="Raised by" value={raisedBy ? `${raisedBy.name} (${data.raisedByRole})` : '—'} />
             <Meta label="Technician" value={technician?.name ?? 'Unassigned'} />
           </View>

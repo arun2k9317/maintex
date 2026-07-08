@@ -1,25 +1,70 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { Badge, Button, Card, Screen, Text, TextField } from '@/components';
+import { Badge, Button, Card, Screen, Text, TextField, AmcTracker } from '@/components';
 import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
+import { useTheme } from '@/hooks/use-theme';
 import {
   createCommunity,
   findUser,
   listCommunities,
   listRequests,
+  getAmcUsageForCommunity,
 } from '@/services/api';
 
+function CommunityAmcSection({ communityId }: { communityId: string }) {
+  const { colors } = useTheme();
+  const amcUsage = useAsync(() => getAmcUsageForCommunity(communityId), [communityId]);
+
+  if (amcUsage.loading || !amcUsage.data) {
+    return <ActivityIndicator style={{ marginVertical: Spacing.md }} />;
+  }
+
+  const { flatUsageSummary, commonUsage } = amcUsage.data;
+
+  if (flatUsageSummary.length === 0 && commonUsage.length === 0) {
+    return (
+      <View style={[styles.amcSection, { borderColor: colors.border }]}>
+        <Text variant="caption" color="textSecondary">
+          No AMC contract specified for this community.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.amcSection, { borderColor: colors.border }]}>
+      <AmcTracker title="Overall Flat-Level Quotas" usageList={flatUsageSummary} />
+      <View style={styles.spacer} />
+      <AmcTracker title="Common Space Quotas" usageList={commonUsage} />
+    </View>
+  );
+}
+
 export default function AdminCommunities() {
+  const { colors } = useTheme();
   const communities = useAsync(() => listCommunities(), []);
   const requests = useAsync(() => listRequests(), []);
 
   const [showForm, setShowForm] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // Community Details
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [flats, setFlats] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // AMC Contract Quotas State (Preloaded with standard defaults)
+  const [plumbing, setPlumbing] = useState('2');
+  const [electrical, setElectrical] = useState('2');
+  const [hvac, setHvac] = useState('2');
+  const [deepCleaning, setDeepCleaning] = useState('1');
+  const [pestControl, setPestControl] = useState('2');
+  const [emergencyCalls, setEmergencyCalls] = useState('3');
+  const [commonDeepCleaning, setCommonDeepCleaning] = useState('4');
+  const [commonPestControl, setCommonPestControl] = useState('4');
 
   const requestCount = (communityId: string) =>
     (requests.data ?? []).filter((r) => r.communityId === communityId).length;
@@ -33,12 +78,31 @@ export default function AdminCommunities() {
       city: city.trim(),
       totalFlats: Number(flats) || 0,
       caretakerId: null,
-      amcServiceIds: [],
+      amcServiceIds: ['s1', 's2', 's3', 's4', 's5', 's7'], // Default basic service suite catalog
+      amcContract: {
+        plumbingChecksPerFlat: Number(plumbing) || 0,
+        electricalChecksPerFlat: Number(electrical) || 0,
+        hvacChecksPerFlat: Number(hvac) || 0,
+        deepCleaningsPerFlat: Number(deepCleaning) || 0,
+        pestControlsPerFlat: Number(pestControl) || 0,
+        emergencyCallsPerFlat: Number(emergencyCalls) || 0,
+        commonDeepCleanings: Number(commonDeepCleaning) || 0,
+        commonPestControls: Number(commonPestControl) || 0,
+      },
     });
     setSaving(false);
     setName('');
     setCity('');
     setFlats('');
+    // Reset AMC states to defaults
+    setPlumbing('2');
+    setElectrical('2');
+    setHvac('2');
+    setDeepCleaning('1');
+    setPestControl('2');
+    setEmergencyCalls('3');
+    setCommonDeepCleaning('4');
+    setCommonPestControl('4');
     setShowForm(false);
     communities.reload();
   };
@@ -58,10 +122,56 @@ export default function AdminCommunities() {
     >
       {showForm && (
         <Card style={styles.form}>
+          <Text variant="heading" style={{ fontSize: 16 }}>Community Info</Text>
           <TextField label="Community name" value={name} onChangeText={setName} placeholder="e.g. Sunrise Towers" />
-          <TextField label="City" value={city} onChangeText={setCity} placeholder="e.g. Pune" />
-          <TextField label="Total flats" value={flats} onChangeText={setFlats} keyboardType="number-pad" placeholder="120" />
-          <Button label="Create community" onPress={handleCreate} loading={saving} fullWidth />
+          <View style={styles.inlineRow}>
+            <View style={styles.flex}>
+              <TextField label="City" value={city} onChangeText={setCity} placeholder="e.g. Pune" />
+            </View>
+            <View style={styles.flex}>
+              <TextField label="Total flats" value={flats} onChangeText={setFlats} keyboardType="number-pad" placeholder="120" />
+            </View>
+          </View>
+
+          <Text variant="heading" style={{ fontSize: 16, marginTop: Spacing.sm }}>AMC Contract Service Quotas</Text>
+          
+          <View style={styles.inlineRow}>
+            <View style={styles.flex}>
+              <TextField label="Plumbing / Flat" value={plumbing} onChangeText={setPlumbing} keyboardType="number-pad" />
+            </View>
+            <View style={styles.flex}>
+              <TextField label="Electrical / Flat" value={electrical} onChangeText={setElectrical} keyboardType="number-pad" />
+            </View>
+          </View>
+
+          <View style={styles.inlineRow}>
+            <View style={styles.flex}>
+              <TextField label="HVAC / Flat" value={hvac} onChangeText={setHvac} keyboardType="number-pad" />
+            </View>
+            <View style={styles.flex}>
+              <TextField label="Deep Clean / Flat" value={deepCleaning} onChangeText={setDeepCleaning} keyboardType="number-pad" />
+            </View>
+          </View>
+
+          <View style={styles.inlineRow}>
+            <View style={styles.flex}>
+              <TextField label="Pest Control / Flat" value={pestControl} onChangeText={setPestControl} keyboardType="number-pad" />
+            </View>
+            <View style={styles.flex}>
+              <TextField label="Emergency Calls / Flat" value={emergencyCalls} onChangeText={setEmergencyCalls} keyboardType="number-pad" />
+            </View>
+          </View>
+
+          <View style={styles.inlineRow}>
+            <View style={styles.flex}>
+              <TextField label="Common Deep Clean" value={commonDeepCleaning} onChangeText={setCommonDeepCleaning} keyboardType="number-pad" />
+            </View>
+            <View style={styles.flex}>
+              <TextField label="Common Pest Control" value={commonPestControl} onChangeText={setCommonPestControl} keyboardType="number-pad" />
+            </View>
+          </View>
+
+          <Button label="Create community" onPress={handleCreate} loading={saving} fullWidth style={{ marginTop: Spacing.sm }} />
         </Card>
       )}
 
@@ -70,8 +180,9 @@ export default function AdminCommunities() {
       ) : (
         communities.data.map((community) => {
           const caretaker = findUser(community.caretakerId);
+          const isExpanded = expandedId === community.id;
           return (
-            <Card key={community.id}>
+            <Card key={community.id} onPress={() => setExpandedId(isExpanded ? null : community.id)}>
               <View style={styles.row}>
                 <View style={styles.flex}>
                   <Text variant="heading">{community.name}</Text>
@@ -85,8 +196,12 @@ export default function AdminCommunities() {
                 Caretaker: {caretaker ? caretaker.name : 'Unassigned'}
               </Text>
               <Text variant="caption" color="textSecondary">
-                AMC services: {community.amcServiceIds.length}
+                AMC Quotas: {community.amcContract ? 'Configured' : 'None'} · Tap to view usage
               </Text>
+
+              {isExpanded && (
+                <CommunityAmcSection communityId={community.id} />
+              )}
             </Card>
           );
         })
@@ -96,8 +211,18 @@ export default function AdminCommunities() {
 }
 
 const styles = StyleSheet.create({
-  form: { gap: Spacing.md },
+  form: { gap: Spacing.sm },
   row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: Spacing.md },
+  inlineRow: { flexDirection: 'row', gap: Spacing.md },
   flex: { flex: 1, gap: 2 },
   loader: { paddingVertical: Spacing.xxl },
+  amcSection: {
+    borderTopWidth: 1,
+    paddingTop: Spacing.md,
+    marginTop: Spacing.md,
+    gap: Spacing.md,
+  },
+  spacer: {
+    height: Spacing.xs,
+  },
 });

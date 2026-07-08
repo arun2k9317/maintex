@@ -16,6 +16,7 @@ export const HOME_ROUTE: Record<UserRole, string> = {
   caretaker: '/(caretaker)/dashboard',
   resident: '/(resident)/dashboard',
   technician: '/(technician)/dashboard',
+  public: '/(resident)/dashboard',
 };
 
 interface AuthContextValue {

@@ -138,5 +138,15 @@
     "skills": ["Painting", "General"],
     "available": false,
     "createdAt": "2026-01-18T08:00:00.000Z"
+  },
+  {
+    "id": "u-pub1",
+    "name": "Amit Sharma",
+    "email": "amit.public@maintex.com",
+    "password": "maintex123",
+    "phone": "+91 98800 50001",
+    "role": "public",
+    "address": "Flat 402, Shanti Vihar, MG Road, Pune",
+    "createdAt": "2026-06-25T08:00:00.000Z"
   }
 ]

@@ -24,6 +24,8 @@ export default function TechnicianDashboard() {
   );
   const rows = data ?? [];
   const todo = rows.filter((r) => r.status === 'assigned' || r.status === 'in_progress');
+  const todoAmc = todo.filter((r) => !!r.communityId);
+  const todoPublic = todo.filter((r) => !r.communityId);
 
   return (
     <Screen
@@ -45,19 +47,37 @@ export default function TechnicianDashboard() {
       )}
 
       <Text variant="heading" style={styles.sectionTitle}>
-        Pending tasks
+        Pending AMC Community Jobs ({todoAmc.length})
       </Text>
 
       {loading ? (
         <ActivityIndicator style={styles.loader} />
-      ) : todo.length === 0 ? (
-        <EmptyState title="No pending tasks" message="You're all caught up for now." />
+      ) : todoAmc.length === 0 ? (
+        <EmptyState title="No AMC tasks" message="No community tasks assigned." />
       ) : (
-        todo.map((request) => (
+        todoAmc.map((request) => (
           <RequestCard
             key={request.id}
             request={request}
             showCommunity
+            onPress={() => router.push(`/request/${request.id}` as never)}
+          />
+        ))
+      )}
+
+      <Text variant="heading" style={[styles.sectionTitle, { marginTop: Spacing.lg }]}>
+        Pending General Public Jobs ({todoPublic.length})
+      </Text>
+
+      {loading ? (
+        <ActivityIndicator style={styles.loader} />
+      ) : todoPublic.length === 0 ? (
+        <EmptyState title="No public tasks" message="No one-time tasks assigned." />
+      ) : (
+        todoPublic.map((request) => (
+          <RequestCard
+            key={request.id}
+            request={request}
             onPress={() => router.push(`/request/${request.id}` as never)}
           />
         ))

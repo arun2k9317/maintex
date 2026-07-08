@@ -21,10 +21,13 @@ export function RequestCard({ request, onPress, showCommunity }: RequestCardProp
   const technician = findUser(request.assignedTechnicianId);
   const community = findCommunity(request.communityId);
 
-  const locationParts = [
-    showCommunity ? community?.name : undefined,
-    request.flatNumber ? `Flat ${request.flatNumber}` : 'Common area',
-  ].filter(Boolean);
+  const locationParts = [];
+  if (request.communityId) {
+    if (showCommunity && community?.name) locationParts.push(community.name);
+    locationParts.push(request.flatNumber ? `Flat ${request.flatNumber}` : 'Common area');
+  } else if (request.address) {
+    locationParts.push(request.address);
+  }
 
   return (
     <Card onPress={onPress}>
