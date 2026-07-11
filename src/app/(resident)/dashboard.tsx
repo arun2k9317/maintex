@@ -14,7 +14,8 @@ import {
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/use-async';
-import { findCommunity, listRequests, getAmcUsageForFlat } from '@/services/api';
+import { findProperty, listRequests, getAmcUsageForUnit } from '@/services/api';
+import { getPropertyLabels } from '@/constants/property-labels';
 
 export default function ResidentDashboard() {
   const { user } = useAuth();
@@ -25,7 +26,7 @@ export default function ResidentDashboard() {
 
   const resident = isResident ? (user as any) : undefined;
   const publicUser = isPublic ? (user as any) : undefined;
-  const community = resident ? findCommunity(resident.communityId) : undefined;
+  const property = resident ? findProperty(resident.propertyId) : undefined;
 
   const { data, loading } = useAsync(
     () => listRequests({ raisedById: user?.id }),
@@ -34,7 +35,7 @@ export default function ResidentDashboard() {
   const amcUsage = useAsync(
     () =>
       isResident && resident
-        ? getAmcUsageForFlat(resident.communityId, resident.flatNumber)
+        ? getAmcUsageForUnit(resident.propertyId, resident.unitNumber)
         : Promise.resolve([]),
     [user?.id],
   );
@@ -43,7 +44,8 @@ export default function ResidentDashboard() {
 
   let subtitle = undefined;
   if (isResident && resident) {
-    subtitle = `${community?.name ?? ''} · Flat ${resident.flatNumber}`;
+    const labels = getPropertyLabels(property?.propertyType);
+    subtitle = `${property?.name ?? ''} · ${labels.unit} ${resident.unitNumber}`;
   } else if (isPublic && publicUser) {
     subtitle = `One-time service customer · ${publicUser.address}`;
   }
@@ -67,10 +69,10 @@ export default function ResidentDashboard() {
         />
       )}
 
-      {/* ── Resident's Flat AMC Quotas ──────────────── */}
+      {/* ── Resident's Unit AMC Quotas ──────────────── */}
       {isResident && !amcUsage.loading && amcUsage.data && amcUsage.data.length > 0 && (
         <Card style={styles.amcCard}>
-          <Text variant="heading" style={{ fontSize: 16 }}>My Flat's AMC Quotas</Text>
+          <Text variant="heading" style={{ fontSize: 16 }}>My AMC Quotas</Text>
           <AmcTracker usageList={amcUsage.data} />
         </Card>
       )}

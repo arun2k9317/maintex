@@ -6,11 +6,11 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { listResidents, getAmcUsageForFlat } from '@/services/api';
+import { listOccupants, getAmcUsageForUnit } from '@/services/api';
 
-function ResidentAmcSection({ communityId, flatNumber }: { communityId: string; flatNumber: string }) {
+function OccupantAmcSection({ propertyId, unitNumber }: { propertyId: string; unitNumber: string }) {
   const { colors } = useTheme();
-  const amcUsage = useAsync(() => getAmcUsageForFlat(communityId, flatNumber), [communityId, flatNumber]);
+  const amcUsage = useAsync(() => getAmcUsageForUnit(propertyId, unitNumber), [propertyId, unitNumber]);
 
   if (amcUsage.loading || !amcUsage.data) {
     return <ActivityIndicator style={{ marginVertical: Spacing.md }} />;
@@ -20,7 +20,7 @@ function ResidentAmcSection({ communityId, flatNumber }: { communityId: string; 
     return (
       <View style={[styles.amcSection, { borderColor: colors.border }]}>
         <Text variant="caption" color="textSecondary">
-          No AMC contract active for this flat.
+          No AMC contract active for this unit.
         </Text>
       </View>
     );
@@ -28,7 +28,7 @@ function ResidentAmcSection({ communityId, flatNumber }: { communityId: string; 
 
   return (
     <View style={[styles.amcSection, { borderColor: colors.border }]}>
-      <AmcTracker title="Flat AMC Usage Status" usageList={amcUsage.data} />
+      <AmcTracker title="Unit AMC Usage Status" usageList={amcUsage.data} />
     </View>
   );
 }
@@ -36,20 +36,20 @@ function ResidentAmcSection({ communityId, flatNumber }: { communityId: string; 
 export default function CaretakerResidents() {
   const { user } = useAuth();
   const { colors } = useTheme();
-  const communityId = user && user.role === 'caretaker' ? user.communityId : undefined;
+  const propertyId = user && user.role === 'caretaker' ? user.propertyId : undefined;
 
-  const { data, loading } = useAsync(() => listResidents(communityId), [communityId]);
+  const { data, loading } = useAsync(() => listOccupants(propertyId), [propertyId]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Local-only "create login" form to demonstrate the caretaker capability.
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
-  const [flat, setFlat] = useState('');
+  const [unit, setUnit] = useState('');
 
   return (
     <Screen
-      title="Residents"
-      subtitle="Flat owners & tenants"
+      title="Occupants"
+      subtitle="Property unit owners & tenants"
       headerRight={
         <Button
           label={showForm ? 'Close' : 'Add'}
@@ -62,15 +62,15 @@ export default function CaretakerResidents() {
       {showForm && (
         <Card style={styles.form}>
           <Text variant="caption" color="textSecondary">
-            Create a resident login (demo only — not persisted).
+            Create an occupant login (demo only — not persisted).
           </Text>
-          <TextField label="Resident name" value={name} onChangeText={setName} placeholder="Full name" />
-          <TextField label="Flat number" value={flat} onChangeText={setFlat} placeholder="e.g. A-101" />
+          <TextField label="Occupant name" value={name} onChangeText={setName} placeholder="Full name" />
+          <TextField label="Unit number" value={unit} onChangeText={setUnit} placeholder="e.g. A-101" />
           <Button
             label="Send invite"
             onPress={() => {
               setName('');
-              setFlat('');
+              setUnit('');
               setShowForm(false);
             }}
             fullWidth
@@ -81,39 +81,39 @@ export default function CaretakerResidents() {
       {loading || !data ? (
         <ActivityIndicator style={styles.loader} />
       ) : data.length === 0 ? (
-        <EmptyState title="No residents yet" message="Add residents to give them app access." />
+        <EmptyState title="No occupants yet" message="Add occupants to give them app access." />
       ) : (
-        data.map((resident) => {
-          const isExpanded = expandedId === resident.id;
-          const isResidentUser = resident.role === 'resident';
+        data.map((occupant) => {
+          const isExpanded = expandedId === occupant.id;
+          const isOccupantUser = occupant.role === 'resident';
           return (
             <Card
-              key={resident.id}
-              onPress={isResidentUser ? () => setExpandedId(isExpanded ? null : resident.id) : undefined}
+              key={occupant.id}
+              onPress={isOccupantUser ? () => setExpandedId(isExpanded ? null : occupant.id) : undefined}
             >
               <View style={styles.row}>
                 <View style={styles.flex}>
-                  <Text variant="heading">{resident.name}</Text>
+                  <Text variant="heading">{occupant.name}</Text>
                   <Text variant="caption" color="textSecondary">
-                    {resident.email}
+                    {occupant.email}
                   </Text>
                 </View>
-                {isResidentUser && (
+                {isOccupantUser && (
                   <Badge
-                    label={resident.ownership === 'owner' ? 'Owner' : 'Tenant'}
+                    label={occupant.ownership === 'owner' ? 'Owner' : 'Tenant'}
                     tone="muted"
                   />
                 )}
               </View>
-              {isResidentUser && (
+              {isOccupantUser && (
                 <Text variant="caption" color="textSecondary">
-                  Flat {resident.flatNumber} · {resident.phone} · Tap to view AMC usage
+                  Unit {occupant.unitNumber} · {occupant.phone} · Tap to view AMC usage
                 </Text>
               )}
-              {isResidentUser && isExpanded && (
-                <ResidentAmcSection
-                  communityId={resident.communityId}
-                  flatNumber={resident.flatNumber}
+              {isOccupantUser && isExpanded && (
+                <OccupantAmcSection
+                  propertyId={occupant.propertyId}
+                  unitNumber={occupant.unitNumber}
                 />
               )}
             </Card>

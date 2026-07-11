@@ -17,24 +17,24 @@ export default function TechnicianTasks() {
   );
 
   const rows = data ?? [];
-  const amcTasks = rows.filter((r) => !!r.communityId);
-  const publicTasks = rows.filter((r) => !r.communityId);
+  const amcTasks = rows.filter((r) => !!r.propertyId);
+  const publicTasks = rows.filter((r) => !r.propertyId);
 
   return (
     <Screen title="All tasks" subtitle="Everything assigned to you">
       <Text variant="heading" style={styles.sectionTitle}>
-        AMC Community Jobs ({amcTasks.length})
+        AMC Property Jobs ({amcTasks.length})
       </Text>
       {loading || !data ? (
         <ActivityIndicator style={styles.loader} />
       ) : amcTasks.length === 0 ? (
-        <EmptyState title="No AMC tasks" message="Assigned community jobs will appear here." />
+        <EmptyState title="No AMC tasks" message="Assigned property jobs will appear here." />
       ) : (
         amcTasks.map((request) => (
           <RequestCard
             key={request.id}
             request={request}
-            showCommunity
+            showProperty
             onPress={() => router.push(`/request/${request.id}` as never)}
           />
         ))

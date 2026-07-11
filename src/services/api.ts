@@ -1,19 +1,21 @@
 /**
- * Simulated backend for Maintex.
- *
- * Everything here operates on in-memory copies of the JSON fixtures so the UI
- * behaves like it is talking to a real API (async, mutable). When the real
- * PostgreSQL backend lands, only this file needs to be swapped for `fetch`
- * calls — the screens already consume Promises.
+ * Supabase client-connected database layer for Maintex.
  */
 
-import communitiesData from '@/data/communities.json';
-import serviceRequestsData from '@/data/serviceRequests.json';
-import servicesData from '@/data/services.json';
-import usersData from '@/data/users.json';
-import workLogsData from '@/data/workLogs.json';
+import { supabase } from './supabase';
+import communitiesDataRaw from '@/data/communities.json';
+import serviceRequestsDataRaw from '@/data/serviceRequests.json';
+import servicesDataRaw from '@/data/services.json';
+import usersDataRaw from '@/data/users.json';
+import workLogsDataRaw from '@/data/workLogs.json';
+
+const communitiesData = communitiesDataRaw as any[];
+const serviceRequestsData = serviceRequestsDataRaw as any[];
+const servicesData = servicesDataRaw as any[];
+const usersData = usersDataRaw as any[];
+const workLogsData = workLogsDataRaw as any[];
 import type {
-  Community,
+  Property,
   RequestPriority,
   RequestStatus,
   RequestSummary,
@@ -23,28 +25,241 @@ import type {
   User,
   WorkLog,
   AmcServiceUsage,
-  CommunityAmcStats,
+  PropertyAmcStats,
+  AmcPlanTier,
+  UserRole,
 } from '@/types';
+export interface NewRequestInput {
+  serviceId: string;
+  propertyId?: string;
+  unitNumber?: string;
+  address?: string;
+  raisedById: string;
+  raisedByRole: UserRole;
+  priority: RequestPriority;
+  description: string;
+  scheduledFor?: string;
+}
 
-// Mutable in-memory stores seeded from the fixtures (deep cloned so edits made
-// at runtime don't mutate the imported JSON modules).
-const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+export const nowIso = () => new Date().toISOString();
+export const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).substring(2, 11)}`;
+// ---------------------------------------------------------------------------
+// UUID Helper mapping mock IDs (like 'c1', 'u-res1') to valid Postgres UUIDs
+// ---------------------------------------------------------------------------
 
-const users: User[] = clone(usersData as User[]);
-const communities: Community[] = clone(communitiesData as Community[]);
-const services: Service[] = clone(servicesData as Service[]);
-const requests: ServiceRequest[] = clone(serviceRequestsData as ServiceRequest[]);
-const workLogs: WorkLog[] = clone(workLogsData as WorkLog[]);
+export const toUuid = (id?: string | null): string | null => {
+  if (!id) return null;
+  if (id.includes('-') && id.length === 36) return id;
 
-/** Fake network latency so loading states are exercised. */
-const LATENCY = 250;
-const delay = <T,>(value: T): Promise<T> =>
-  new Promise((resolve) => setTimeout(() => resolve(value), LATENCY));
+  const map: Record<string, string> = {
+    // Properties
+    c1: 'c1111111-1111-1111-1111-111111111111',
+    c2: 'c2222222-2222-2222-2222-222222222222',
+    c3: 'c3333333-3333-3333-3333-333333333333',
+    // Users
+    'u-admin1': 'a1111111-1111-1111-1111-111111111111',
+    'u-ct1':    'b1111111-1111-1111-1111-111111111111',
+    'u-ct2':    'b2222222-2222-2222-2222-222222222222',
+    'u-res1':   'd1111111-1111-1111-1111-111111111111',
+    'u-res2':   'd2222222-2222-2222-2222-222222222222',
+    'u-res3':   'd3333333-3333-3333-3333-333333333333',
+    'u-res4':   'd4444444-4444-4444-4444-444444444444',
+    'u-res5':   'd5555555-5555-5555-5555-555555555555',
+    'u-tech1':  'e1111111-1111-1111-1111-111111111111',
+    'u-tech2':  'e2222222-2222-2222-2222-222222222222',
+    'u-tech3':  'e3333333-3333-3333-3333-333333333333',
+    'u-tech4':  'e4444444-4444-4444-4444-444444444444',
+    'u-pub1':   'f1111111-1111-1111-1111-111111111111',
+  };
 
-const uid = (prefix: string) =>
-  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  if (map[id]) return map[id];
 
-const nowIso = () => new Date().toISOString();
+  // Deterministic fallback padding
+  let clean = id.replace(/[^a-fA-F0-9]/g, '');
+  if (clean.length < 32) {
+    clean = clean.padEnd(32, 'a');
+  }
+  return `${clean.slice(0, 8)}-${clean.slice(8, 12)}-${clean.slice(12, 16)}-${clean.slice(16, 20)}-${clean.slice(20, 32)}`;
+};
+
+export const fromUuid = (uuid?: string | null): string => {
+  if (!uuid) return '';
+  const inverseMap: Record<string, string> = {
+    'c1111111-1111-1111-1111-111111111111': 'c1',
+    'c2222222-2222-2222-2222-222222222222': 'c2',
+    'c3333333-3333-3333-3333-333333333333': 'c3',
+    'a1111111-1111-1111-1111-111111111111': 'u-admin1',
+    'b1111111-1111-1111-1111-111111111111': 'u-ct1',
+    'b2222222-2222-2222-2222-222222222222': 'u-ct2',
+    'd1111111-1111-1111-1111-111111111111': 'u-res1',
+    'd2222222-2222-2222-2222-222222222222': 'u-res2',
+    'd3333333-3333-3333-3333-333333333333': 'u-res3',
+    'd4444444-4444-4444-4444-444444444444': 'u-res4',
+    'd5555555-5555-5555-5555-555555555555': 'u-res5',
+    'e1111111-1111-1111-1111-111111111111': 'u-tech1',
+    'e2222222-2222-2222-2222-222222222222': 'u-tech2',
+    'e3333333-3333-3333-3333-333333333333': 'u-tech3',
+    'e4444444-4444-4444-4444-444444444444': 'u-tech4',
+    'f1111111-1111-1111-1111-111111111111': 'u-pub1',
+  };
+  return inverseMap[uuid] || uuid;
+};
+
+// ---------------------------------------------------------------------------
+// Dynamic cache stores to preserve synchronous UI lookups
+// ---------------------------------------------------------------------------
+
+let cachedUsers: User[] = [];
+let cachedProperties: Property[] = [];
+let cachedServices: Service[] = [];
+
+export const findUser = (id?: string | null) =>
+  id ? cachedUsers.find((u) => u.id === fromUuid(id)) : undefined;
+export const findService = (id?: string | null) =>
+  id ? cachedServices.find((s) => s.id === id) : undefined;
+export const findProperty = (id?: string | null) =>
+  id ? cachedProperties.find((p) => p.id === fromUuid(id)) : undefined;
+
+// ---------------------------------------------------------------------------
+// DB Seeding Routine (triggers transparently on first list call)
+// ---------------------------------------------------------------------------
+
+async function ensureSeeded() {
+  // Seed Services
+  if (cachedServices.length === 0) {
+    const { data: dbServices } = await supabase.from('services').select('*');
+    if (!dbServices || dbServices.length === 0) {
+      const rows = servicesData.map((s) => ({
+        id: s.id,
+        name: s.name,
+        category: s.category,
+        description: s.description,
+        base_price: s.basePrice,
+        estimated_duration_mins: s.estimatedDurationMins,
+        active: s.active,
+      }));
+      await supabase.from('services').insert(rows);
+      const { data: reloaded } = await supabase.from('services').select('*');
+      cachedServices = (reloaded || []).map(mapService);
+    } else {
+      cachedServices = dbServices.map(mapService);
+    }
+  }
+
+  // Seed Properties
+  if (cachedProperties.length === 0) {
+    const { data: dbProps } = await supabase.from('properties').select('*');
+    if (!dbProps || dbProps.length === 0) {
+      const rows = communitiesData.map((c: any) => ({
+        id: toUuid(c.id),
+        name: c.name,
+        property_type: c.propertyType,
+        amc_plan: c.amcPlan,
+        address: c.address,
+        city: c.city,
+        total_units: c.totalUnits,
+        amc_service_ids: c.amcServiceIds,
+        amc_contract: c.amcContract,
+      }));
+      await supabase.from('properties').insert(rows);
+      const { data: reloaded } = await supabase.from('properties').select('*');
+      cachedProperties = (reloaded || []).map(mapProperty);
+    } else {
+      cachedProperties = dbProps.map(mapProperty);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// DB Mappers
+// ---------------------------------------------------------------------------
+
+const mapProfile = (row: any): User => {
+  if (!row) return null as any;
+  return {
+    id: fromUuid(row.id),
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    role: row.role,
+    avatarUrl: row.avatar_url,
+    propertyId: fromUuid(row.property_id),
+    block: row.block,
+    unitNumber: row.unit_number,
+    ownership: row.ownership,
+    address: row.address,
+    staffType: row.staff_type,
+    skills: row.skills || [],
+    available: row.available,
+  } as any;
+};
+
+const mapProperty = (row: any): Property => {
+  if (!row) return null as any;
+  return {
+    id: fromUuid(row.id),
+    name: row.name,
+    propertyType: row.property_type,
+    amcPlan: row.amc_plan,
+    address: row.address || '',
+    city: row.city,
+    totalUnits: row.total_units,
+    caretakerId: fromUuid(row.caretaker_id),
+    amcServiceIds: row.amc_service_ids || [],
+    amcContract: row.amc_contract,
+    createdAt: row.created_at,
+  };
+};
+
+const mapService = (row: any): Service => {
+  if (!row) return null as any;
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    description: row.description || '',
+    basePrice: Number(row.base_price) || 0,
+    estimatedDurationMins: row.estimated_duration_mins || 30,
+    active: row.active,
+  };
+};
+
+const mapRequest = (row: any): ServiceRequest => {
+  if (!row) return null as any;
+  return {
+    id: fromUuid(row.id),
+    ticketNo: row.ticket_no,
+    serviceId: row.service_id,
+    propertyId: fromUuid(row.property_id),
+    unitNumber: row.unit_number,
+    address: row.address,
+    raisedById: fromUuid(row.raised_by_id),
+    raisedByRole: row.raised_by_role,
+    assignedTechnicianId: fromUuid(row.assigned_technician_id),
+    status: row.status,
+    priority: row.priority,
+    description: row.description,
+    scheduledFor: row.scheduled_for,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+};
+
+const mapWorkLog = (row: any): WorkLog => {
+  if (!row) return null as any;
+  return {
+    id: fromUuid(row.id),
+    requestId: fromUuid(row.request_id),
+    technicianId: fromUuid(row.technician_id),
+    status: row.status,
+    remarks: row.remarks,
+    photoUris: row.photo_uris || [],
+    signatureUri: row.signature_uri,
+    startedAt: row.started_at,
+    completedAt: row.completed_at,
+    createdAt: row.created_at,
+  };
+};
 
 // ---------------------------------------------------------------------------
 // Auth
@@ -54,52 +269,92 @@ export async function authenticate(
   email: string,
   password: string,
 ): Promise<User | null> {
-  const match = users.find(
-    (u) =>
-      u.email.toLowerCase() === email.trim().toLowerCase() &&
-      u.password === password,
-  );
-  return delay(match ? clone(match) : null);
+  console.log('[API Auth] Old-school authenticate called for email:', email);
+  await ensureSeeded();
+
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('email', email.trim().toLowerCase())
+    .eq('password', password)
+    .single();
+
+  if (error) {
+    console.error('[API Auth] Custom table authentication failed:', error.message, error);
+    return null;
+  }
+
+  if (profile) {
+    const parsedUser = mapProfile(profile);
+    console.log('[API Auth] Authentication fully completed for:', parsedUser.name, 'with role:', parsedUser.role);
+    if (!cachedUsers.some((u) => u.id === parsedUser.id)) {
+      cachedUsers.push(parsedUser);
+    }
+    return parsedUser;
+  }
+
+  console.warn('[API Auth] No profile matching credentials found.');
+  return null;
 }
 
 export async function getUserById(id: string): Promise<User | undefined> {
-  return delay(clone(users.find((u) => u.id === id)));
+  const { data } = await supabase.from('profiles').select('*').eq('id', toUuid(id)).single();
+  if (data) {
+    const parsed = mapProfile(data);
+    return parsed;
+  }
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------
-// Lookups (synchronous helpers used to enrich list rows)
+// Properties (CRUD)
 // ---------------------------------------------------------------------------
 
-export const findUser = (id?: string | null) =>
-  id ? users.find((u) => u.id === id) : undefined;
-export const findService = (id?: string | null) =>
-  id ? services.find((s) => s.id === id) : undefined;
-export const findCommunity = (id?: string | null) =>
-  id ? communities.find((c) => c.id === id) : undefined;
-
-// ---------------------------------------------------------------------------
-// Communities
-// ---------------------------------------------------------------------------
-
-export async function listCommunities(): Promise<Community[]> {
-  return delay(clone(communities));
+export async function listProperties(): Promise<Property[]> {
+  await ensureSeeded();
+  const { data } = await supabase.from('properties').select('*');
+  const rows = (data || []).map(mapProperty);
+  cachedProperties = rows;
+  return rows;
 }
 
-export async function createCommunity(
-  input: Omit<Community, 'id' | 'createdAt'>,
-): Promise<Community> {
-  const community: Community = { ...input, id: uid('c'), createdAt: nowIso() };
-  communities.push(community);
-  return delay(clone(community));
+export async function createProperty(
+  input: Omit<Property, 'id' | 'createdAt'>,
+): Promise<Property> {
+  const row = {
+    name: input.name,
+    property_type: input.propertyType,
+    amc_plan: input.amcPlan || 'gold',
+    address: input.address,
+    city: input.city,
+    total_units: input.totalUnits,
+    caretaker_id: toUuid(input.caretakerId),
+    amc_service_ids: input.amcServiceIds,
+    amc_contract: input.amcContract,
+  };
+
+  const { data, error } = await supabase.from('properties').insert(row).select().single();
+  if (error) throw error;
+  const created = mapProperty(data);
+  cachedProperties.push(created);
+  return created;
 }
 
 export async function assignCaretaker(
-  communityId: string,
+  propertyId: string,
   caretakerId: string | null,
-): Promise<Community | undefined> {
-  const community = communities.find((c) => c.id === communityId);
-  if (community) community.caretakerId = caretakerId;
-  return delay(clone(community));
+): Promise<Property | undefined> {
+  const { data, error } = await supabase
+    .from('properties')
+    .update({ caretaker_id: toUuid(caretakerId) })
+    .eq('id', toUuid(propertyId))
+    .select()
+    .single();
+
+  if (error) throw error;
+  const updated = mapProperty(data);
+  cachedProperties = cachedProperties.map((p) => (p.id === updated.id ? updated : p));
+  return updated;
 }
 
 // ---------------------------------------------------------------------------
@@ -107,52 +362,102 @@ export async function assignCaretaker(
 // ---------------------------------------------------------------------------
 
 export async function listServices(): Promise<Service[]> {
-  return delay(clone(services));
+  await ensureSeeded();
+  const { data } = await supabase.from('services').select('*');
+  const rows = (data || []).map(mapService);
+  cachedServices = rows;
+  return rows;
 }
 
 export async function createService(
   input: Omit<Service, 'id'>,
 ): Promise<Service> {
-  const service: Service = { ...input, id: uid('s') };
-  services.push(service);
-  return delay(clone(service));
+  const serviceId = `s-${Date.now()}`;
+  const row = {
+    id: serviceId,
+    name: input.name,
+    category: input.category,
+    description: input.description,
+    base_price: input.basePrice,
+    estimated_duration_mins: input.estimatedDurationMins,
+    active: input.active,
+  };
+
+  const { data, error } = await supabase.from('services').insert(row).select().single();
+  if (error) throw error;
+  const created = mapService(data);
+  cachedServices.push(created);
+  return created;
 }
 
 export async function updateService(
   id: string,
   patch: Partial<Omit<Service, 'id'>>,
 ): Promise<Service | undefined> {
-  const service = services.find((s) => s.id === id);
-  if (service) Object.assign(service, patch);
-  return delay(clone(service));
+  const row: any = {};
+  if (patch.name !== undefined) row.name = patch.name;
+  if (patch.category !== undefined) row.category = patch.category;
+  if (patch.description !== undefined) row.description = patch.description;
+  if (patch.basePrice !== undefined) row.base_price = patch.basePrice;
+  if (patch.estimatedDurationMins !== undefined) row.estimated_duration_mins = patch.estimatedDurationMins;
+  if (patch.active !== undefined) row.active = patch.active;
+
+  const { data, error } = await supabase.from('services').update(row).eq('id', id).select().single();
+  if (error) throw error;
+  const updated = mapService(data);
+  cachedServices = cachedServices.map((s) => (s.id === id ? updated : s));
+  return updated;
 }
 
 export async function deleteService(id: string): Promise<boolean> {
-  const index = services.findIndex((s) => s.id === id);
-  if (index >= 0) services.splice(index, 1);
-  return delay(index >= 0);
+  const { error } = await supabase.from('services').delete().eq('id', id);
+  if (error) return false;
+  cachedServices = cachedServices.filter((s) => s.id !== id);
+  return true;
 }
 
 // ---------------------------------------------------------------------------
-// Staff & residents
+// Staff & Occupants (Hybrid DB & Mock seeding fallback)
 // ---------------------------------------------------------------------------
 
 export async function listStaff(): Promise<TechnicianUser[]> {
-  return delay(
-    clone(users.filter((u): u is TechnicianUser => u.role === 'technician')),
-  );
+  await ensureSeeded();
+  const { data } = await supabase.from('profiles').select('*').eq('role', 'technician');
+  const dbStaff = (data || []).map(mapProfile);
+  
+  const mockStaff = usersData.filter((u): u is TechnicianUser => u.role === 'technician');
+  const merged = [...dbStaff];
+  for (const ms of mockStaff) {
+    if (!merged.some((s) => s.email.toLowerCase() === ms.email.toLowerCase())) {
+      merged.push({ ...ms, id: toUuid(ms.id) as string });
+    }
+  }
+
+  // Update cachedUsers
+  cachedUsers = [...cachedUsers.filter((u) => u.role !== 'technician'), ...merged];
+  return merged as TechnicianUser[];
 }
 
-export async function listResidents(communityId?: string): Promise<User[]> {
-  return delay(
-    clone(
-      users.filter(
-        (u) =>
-          u.role === 'resident' &&
-          (!communityId || u.communityId === communityId),
-      ),
-    ),
-  );
+export async function listOccupants(propertyId?: string): Promise<User[]> {
+  await ensureSeeded();
+  let query = supabase.from('profiles').select('*').eq('role', 'resident');
+  if (propertyId) {
+    query = query.eq('property_id', toUuid(propertyId));
+  }
+  const { data } = await query;
+  const dbOccupants = (data || []).map(mapProfile);
+
+  const mockOccupants = usersData.filter((u) => u.role === 'resident');
+  const merged = [...dbOccupants];
+  for (const mo of mockOccupants) {
+    if (propertyId && mo.propertyId !== propertyId) continue;
+    if (!merged.some((o) => o.email.toLowerCase() === mo.email.toLowerCase())) {
+      merged.push({ ...mo, id: toUuid(mo.id) as string, propertyId: toUuid(mo.propertyId) as string });
+    }
+  }
+
+  cachedUsers = [...cachedUsers.filter((u) => u.role !== 'resident'), ...merged];
+  return merged;
 }
 
 // ---------------------------------------------------------------------------
@@ -160,7 +465,7 @@ export async function listResidents(communityId?: string): Promise<User[]> {
 // ---------------------------------------------------------------------------
 
 export interface RequestFilter {
-  communityId?: string;
+  propertyId?: string;
   raisedById?: string;
   assignedTechnicianId?: string;
   status?: RequestStatus;
@@ -169,77 +474,189 @@ export interface RequestFilter {
 export async function listRequests(
   filter: RequestFilter = {},
 ): Promise<ServiceRequest[]> {
-  const result = requests
-    .filter((r) => !filter.communityId || r.communityId === filter.communityId)
-    .filter((r) => !filter.raisedById || r.raisedById === filter.raisedById)
-    .filter(
-      (r) =>
-        !filter.assignedTechnicianId ||
-        r.assignedTechnicianId === filter.assignedTechnicianId,
-    )
-    .filter((r) => !filter.status || r.status === filter.status)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return delay(clone(result));
+  await ensureSeeded();
+  let query = supabase.from('service_requests').select('*');
+  if (filter.propertyId) query = query.eq('property_id', toUuid(filter.propertyId));
+  if (filter.raisedById) query = query.eq('raised_by_id', toUuid(filter.raisedById));
+  if (filter.assignedTechnicianId) query = query.eq('assigned_technician_id', toUuid(filter.assignedTechnicianId));
+  if (filter.status) query = query.eq('status', filter.status);
+
+  const { data } = await query.order('created_at', { ascending: false });
+  const dbRequests = (data || []).map(mapRequest);
+
+  // Hybrid merge: if database is clean, load pre-seeded mock requests
+  if (dbRequests.length === 0 && !filter.raisedById && !filter.assignedTechnicianId && !filter.status) {
+    const mockReqs = serviceRequestsData.map((r: any) => ({
+      id: toUuid(r.id) as string,
+      ticketNo: r.ticketNo,
+      serviceId: r.serviceId,
+      propertyId: toUuid(r.propertyId) as string,
+      unitNumber: r.unitNumber,
+      address: r.address,
+      raisedById: toUuid(r.raisedById) as string,
+      raisedByRole: r.raisedByRole as any,
+      assignedTechnicianId: toUuid(r.assignedTechnicianId) as string,
+      status: r.status as any,
+      priority: r.priority as any,
+      description: r.description,
+      scheduledFor: r.scheduledFor,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    }));
+    await supabase.from('service_requests').insert(mockReqs.map((r) => ({
+      id: r.id,
+      ticket_no: r.ticketNo,
+      service_id: r.serviceId,
+      property_id: r.propertyId,
+      unit_number: r.unitNumber,
+      address: r.address,
+      raised_by_id: r.raisedById,
+      raised_by_role: r.raisedByRole,
+      assigned_technician_id: r.assignedTechnicianId,
+      status: r.status,
+      priority: r.priority,
+      description: r.description,
+      scheduled_for: r.scheduledFor,
+    })));
+    const { data: reloaded } = await query;
+    return (reloaded || []).map(mapRequest);
+  }
+
+  return dbRequests;
 }
 
 export async function getRequestById(
   id: string,
 ): Promise<ServiceRequest | undefined> {
-  return delay(clone(requests.find((r) => r.id === id)));
-}
-
-export interface NewRequestInput {
-  serviceId: string;
-  communityId?: string;
-  flatNumber?: string;
-  address?: string;
-  raisedById: string;
-  raisedByRole: ServiceRequest['raisedByRole'];
-  priority: RequestPriority;
-  description: string;
-  scheduledFor?: string;
+  const { data } = await supabase.from('service_requests').select('*').eq('id', toUuid(id)).single();
+  return data ? mapRequest(data) : undefined;
 }
 
 export async function createRequest(
   input: NewRequestInput,
 ): Promise<ServiceRequest> {
-  const seq = 1000 + requests.length + 1;
-  const request: ServiceRequest = {
-    id: uid('r'),
-    ticketNo: `MTX-${seq}`,
-    assignedTechnicianId: null,
+  const { count } = await supabase.from('service_requests').select('*', { count: 'exact', head: true });
+  const seq = 1000 + (count || 0) + 1;
+  const ticketNo = `MTX-${seq}`;
+
+  const row = {
+    ticket_no: ticketNo,
+    service_id: input.serviceId,
+    property_id: toUuid(input.propertyId),
+    unit_number: input.unitNumber,
+    address: input.address,
+    raised_by_id: toUuid(input.raisedById),
+    raised_by_role: input.raisedByRole,
+    assigned_technician_id: null,
     status: 'pending',
-    createdAt: nowIso(),
-    updatedAt: nowIso(),
-    ...input,
+    priority: input.priority,
+    description: input.description,
+    scheduled_for: input.scheduledFor,
   };
-  requests.push(request);
-  return delay(clone(request));
+
+  const { data, error } = await supabase.from('service_requests').insert(row).select().single();
+  if (error) throw error;
+  return mapRequest(data);
 }
 
 export async function assignTechnician(
   requestId: string,
   technicianId: string,
 ): Promise<ServiceRequest | undefined> {
-  const request = requests.find((r) => r.id === requestId);
-  if (request) {
-    request.assignedTechnicianId = technicianId;
-    request.status = 'assigned';
-    request.updatedAt = nowIso();
-  }
-  return delay(clone(request));
+  const { data, error } = await supabase
+    .from('service_requests')
+    .update({
+      assigned_technician_id: toUuid(technicianId),
+      status: 'assigned',
+      updated_at: nowIso(),
+    })
+    .eq('id', toUuid(requestId))
+    .select()
+    .single();
+
+  if (error) throw error;
+  return mapRequest(data);
 }
 
 export async function updateRequestStatus(
   requestId: string,
   status: RequestStatus,
 ): Promise<ServiceRequest | undefined> {
-  const request = requests.find((r) => r.id === requestId);
-  if (request) {
-    request.status = status;
-    request.updatedAt = nowIso();
+  const { data, error } = await supabase
+    .from('service_requests')
+    .update({ status, updated_at: nowIso() })
+    .eq('id', toUuid(requestId))
+    .select()
+    .single();
+
+  if (error) throw error;
+  return mapRequest(data);
+}
+
+// ---------------------------------------------------------------------------
+// Storage Upload Logic
+// ---------------------------------------------------------------------------
+
+export async function uploadFileToStorage(
+  bucketName: string,
+  fileUriOrBase64: string,
+): Promise<string> {
+  const filename = `${uid('file')}.${fileUriOrBase64.startsWith('data:image') ? 'png' : 'jpg'}`;
+  let body: any;
+  let contentType = 'image/jpeg';
+
+  if (fileUriOrBase64.startsWith('data:image')) {
+    const base64Data = fileUriOrBase64.split(',')[1];
+    
+    // Pure JS Base64 to ArrayBuffer decoder (Hermes-safe replacement for atob)
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    const lookup = new Uint8Array(256);
+    for (let i = 0; i < chars.length; i++) {
+      lookup[chars.charCodeAt(i)] = i;
+    }
+    let bufferLength = base64Data.length * 0.75;
+    const len = base64Data.length;
+    if (base64Data[len - 1] === '=') {
+      bufferLength--;
+      if (base64Data[len - 2] === '=') {
+        bufferLength--;
+      }
+    }
+    const bytes = new Uint8Array(bufferLength);
+    let p = 0;
+    for (let i = 0; i < len; i += 4) {
+      const encoded1 = lookup[base64Data.charCodeAt(i)];
+      const encoded2 = lookup[base64Data.charCodeAt(i + 1)];
+      const encoded3 = lookup[base64Data.charCodeAt(i + 2)];
+      const encoded4 = lookup[base64Data.charCodeAt(i + 3)];
+
+      const bytesval = (encoded1 << 18) | (encoded2 << 12) | (encoded3 << 6) | encoded4;
+      bytes[p++] = (bytesval >> 16) & 255;
+      if (p < bufferLength) {
+        bytes[p++] = (bytesval >> 8) & 255;
+        if (p < bufferLength) {
+          bytes[p++] = bytesval & 255;
+        }
+      }
+    }
+    body = bytes.buffer;
+    contentType = 'image/png';
+  } else {
+    const response = await fetch(fileUriOrBase64);
+    body = await response.blob();
   }
-  return delay(clone(request));
+
+  const { data, error } = await supabase.storage
+    .from(bucketName)
+    .upload(filename, body, { contentType, cacheControl: '3600' });
+
+  if (error) {
+    console.error('Storage upload error:', error);
+    throw error;
+  }
+
+  const { data: urlData } = supabase.storage.from(bucketName).getPublicUrl(filename);
+  return urlData.publicUrl;
 }
 
 // ---------------------------------------------------------------------------
@@ -247,13 +664,12 @@ export async function updateRequestStatus(
 // ---------------------------------------------------------------------------
 
 export async function listWorkLogs(requestId: string): Promise<WorkLog[]> {
-  return delay(
-    clone(
-      workLogs
-        .filter((w) => w.requestId === requestId)
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-    ),
-  );
+  const { data } = await supabase
+    .from('work_logs')
+    .select('*')
+    .eq('request_id', toUuid(requestId))
+    .order('created_at', { ascending: true });
+  return (data || []).map(mapWorkLog);
 }
 
 export interface NewWorkLogInput {
@@ -266,17 +682,38 @@ export interface NewWorkLogInput {
 }
 
 export async function addWorkLog(input: NewWorkLogInput): Promise<WorkLog> {
-  const log: WorkLog = {
-    id: uid('wl'),
-    photoUris: input.photoUris ?? [],
-    createdAt: nowIso(),
-    completedAt: input.status === 'completed' ? nowIso() : undefined,
-    ...input,
+  // Upload assets to Supabase Storage if present
+  const uploadedPhotos: string[] = [];
+  if (input.photoUris && input.photoUris.length > 0) {
+    for (const localUri of input.photoUris) {
+      if (localUri.startsWith('http')) {
+        uploadedPhotos.push(localUri);
+      } else {
+        const publicUrl = await uploadFileToStorage('maintex-media', localUri);
+        uploadedPhotos.push(publicUrl);
+      }
+    }
+  }
+
+  let uploadedSignature = input.signatureUri;
+  if (input.signatureUri && !input.signatureUri.startsWith('http')) {
+    uploadedSignature = await uploadFileToStorage('maintex-media', input.signatureUri);
+  }
+
+  const row = {
+    request_id: toUuid(input.requestId),
+    technician_id: toUuid(input.technicianId),
+    status: input.status,
+    remarks: input.remarks,
+    photo_uris: uploadedPhotos,
+    signature_uri: uploadedSignature,
   };
-  workLogs.push(log);
-  // Keep the parent request status in sync with the latest log.
+
+  const { data, error } = await supabase.from('work_logs').insert(row).select().single();
+  if (error) throw error;
+
   await updateRequestStatus(input.requestId, input.status);
-  return delay(clone(log));
+  return mapWorkLog(data);
 }
 
 // ---------------------------------------------------------------------------
@@ -301,37 +738,32 @@ export async function getRequestSummary(
 // AMC (Annual Maintenance Contract) Quota Management
 // ---------------------------------------------------------------------------
 
-export async function getAmcUsageForFlat(
-  communityId: string,
-  flatNumber: string,
+export async function getAmcUsageForUnit(
+  propertyId: string,
+  unitNumber: string,
 ): Promise<AmcServiceUsage[]> {
-  const community = findCommunity(communityId);
-  const amc = community?.amcContract;
+  const property = findProperty(propertyId);
+  const amc = property?.amcContract;
 
   if (!amc) {
     return [];
   }
 
-  // Get completed requests for this flat
-  const completedRequests = requests.filter(
-    (r) =>
-      r.communityId === communityId &&
-      r.flatNumber === flatNumber &&
-      r.status === 'completed',
-  );
+  const completedRequests = await listRequests({
+    propertyId,
+    status: 'completed',
+  });
 
+  const unitCompleted = completedRequests.filter((r) => r.unitNumber === unitNumber);
   const getCount = (filterFn: (r: ServiceRequest) => boolean) =>
-    completedRequests.filter(filterFn).length;
+    unitCompleted.filter(filterFn).length;
 
   return [
     {
       categoryLabel: 'Plumbing Checks',
       categoryKey: 'plumbingChecksPerFlat',
       allowed: amc.plumbingChecksPerFlat,
-      completed: getCount((r) => {
-        const s = findService(r.serviceId);
-        return s?.category === 'Plumbing';
-      }),
+      completed: getCount((r) => findService(r.serviceId)?.category === 'Plumbing'),
       pending: 0,
       icon: 'water-outline',
     },
@@ -339,10 +771,7 @@ export async function getAmcUsageForFlat(
       categoryLabel: 'Electrical Checks',
       categoryKey: 'electricalChecksPerFlat',
       allowed: amc.electricalChecksPerFlat,
-      completed: getCount((r) => {
-        const s = findService(r.serviceId);
-        return s?.category === 'Electrical';
-      }),
+      completed: getCount((r) => findService(r.serviceId)?.category === 'Electrical'),
       pending: 0,
       icon: 'flash-outline',
     },
@@ -350,10 +779,7 @@ export async function getAmcUsageForFlat(
       categoryLabel: 'HVAC Checks',
       categoryKey: 'hvacChecksPerFlat',
       allowed: amc.hvacChecksPerFlat,
-      completed: getCount((r) => {
-        const s = findService(r.serviceId);
-        return s?.category === 'AC';
-      }),
+      completed: getCount((r) => findService(r.serviceId)?.category === 'AC'),
       pending: 0,
       icon: 'snow-outline',
     },
@@ -361,10 +787,7 @@ export async function getAmcUsageForFlat(
       categoryLabel: 'Deep Cleaning',
       categoryKey: 'deepCleaningsPerFlat',
       allowed: amc.deepCleaningsPerFlat,
-      completed: getCount((r) => {
-        const s = findService(r.serviceId);
-        return s?.category === 'Cleaning';
-      }),
+      completed: getCount((r) => findService(r.serviceId)?.category === 'Cleaning'),
       pending: 0,
       icon: 'brush-outline',
     },
@@ -372,10 +795,7 @@ export async function getAmcUsageForFlat(
       categoryLabel: 'Pest Control',
       categoryKey: 'pestControlsPerFlat',
       allowed: amc.pestControlsPerFlat,
-      completed: getCount((r) => {
-        const s = findService(r.serviceId);
-        return s?.category === 'Pest Control';
-      }),
+      completed: getCount((r) => findService(r.serviceId)?.category === 'Pest Control'),
       pending: 0,
       icon: 'bug-outline',
     },
@@ -393,27 +813,27 @@ export async function getAmcUsageForFlat(
   }));
 }
 
-export async function getAmcUsageForCommunity(
-  communityId: string,
-): Promise<CommunityAmcStats> {
-  const community = findCommunity(communityId);
-  const amc = community?.amcContract;
-  const totalFlats = community?.totalFlats ?? 0;
+export async function getAmcUsageForProperty(
+  propertyId: string,
+): Promise<PropertyAmcStats> {
+  const property = findProperty(propertyId);
+  const amc = property?.amcContract;
+  const totalUnits = property?.totalUnits ?? 0;
 
   if (!amc) {
     return { flatUsageSummary: [], commonUsage: [] };
   }
 
-  // Get completed requests for this community
-  const communityRequests = requests.filter(
-    (r) => r.communityId === communityId && r.status === 'completed',
-  );
+  const completedRequests = await listRequests({
+    propertyId,
+    status: 'completed',
+  });
 
-  const flatRequests = communityRequests.filter((r) => !!r.flatNumber);
-  const commonRequests = communityRequests.filter((r) => !r.flatNumber);
+  const unitRequests = completedRequests.filter((r) => !!r.unitNumber);
+  const commonRequests = completedRequests.filter((r) => !r.unitNumber);
 
-  const getFlatCount = (filterFn: (r: ServiceRequest) => boolean) =>
-    flatRequests.filter(filterFn).length;
+  const getUnitCount = (filterFn: (r: ServiceRequest) => boolean) =>
+    unitRequests.filter(filterFn).length;
 
   const getCommonCount = (filterFn: (r: ServiceRequest) => boolean) =>
     commonRequests.filter(filterFn).length;
@@ -422,48 +842,48 @@ export async function getAmcUsageForCommunity(
     {
       categoryLabel: 'Plumbing Checks',
       categoryKey: 'plumbingChecksPerFlat',
-      allowed: amc.plumbingChecksPerFlat * totalFlats,
-      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'Plumbing'),
+      allowed: amc.plumbingChecksPerFlat * totalUnits,
+      completed: getUnitCount((r) => findService(r.serviceId)?.category === 'Plumbing'),
       pending: 0,
       icon: 'water-outline',
     },
     {
       categoryLabel: 'Electrical Checks',
       categoryKey: 'electricalChecksPerFlat',
-      allowed: amc.electricalChecksPerFlat * totalFlats,
-      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'Electrical'),
+      allowed: amc.electricalChecksPerFlat * totalUnits,
+      completed: getUnitCount((r) => findService(r.serviceId)?.category === 'Electrical'),
       pending: 0,
       icon: 'flash-outline',
     },
     {
       categoryLabel: 'HVAC Checks',
       categoryKey: 'hvacChecksPerFlat',
-      allowed: amc.hvacChecksPerFlat * totalFlats,
-      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'AC'),
+      allowed: amc.hvacChecksPerFlat * totalUnits,
+      completed: getUnitCount((r) => findService(r.serviceId)?.category === 'AC'),
       pending: 0,
       icon: 'snow-outline',
     },
     {
       categoryLabel: 'Deep Cleaning',
       categoryKey: 'deepCleaningsPerFlat',
-      allowed: amc.deepCleaningsPerFlat * totalFlats,
-      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'Cleaning'),
+      allowed: amc.deepCleaningsPerFlat * totalUnits,
+      completed: getUnitCount((r) => findService(r.serviceId)?.category === 'Cleaning'),
       pending: 0,
       icon: 'brush-outline',
     },
     {
       categoryLabel: 'Pest Control',
       categoryKey: 'pestControlsPerFlat',
-      allowed: amc.pestControlsPerFlat * totalFlats,
-      completed: getFlatCount((r) => findService(r.serviceId)?.category === 'Pest Control'),
+      allowed: amc.pestControlsPerFlat * totalUnits,
+      completed: getUnitCount((r) => findService(r.serviceId)?.category === 'Pest Control'),
       pending: 0,
       icon: 'bug-outline',
     },
     {
       categoryLabel: 'Emergency Calls',
       categoryKey: 'emergencyCallsPerFlat',
-      allowed: amc.emergencyCallsPerFlat * totalFlats,
-      completed: getFlatCount((r) => r.priority === 'high'),
+      allowed: amc.emergencyCallsPerFlat * totalUnits,
+      completed: getUnitCount((r) => r.priority === 'high'),
       pending: 0,
       icon: 'alert-circle-outline',
     },

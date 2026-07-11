@@ -1,8 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { findCommunity, findService, findUser } from '@/services/api';
+import { findProperty, findService, findUser } from '@/services/api';
 import type { ServiceRequest } from '@/types';
+import { getPropertyLabels } from '@/constants/property-labels';
 
 import { Card } from './Card';
 import { PriorityBadge, StatusBadge } from './Badge';
@@ -11,20 +12,21 @@ import { Text } from './Text';
 interface RequestCardProps {
   request: ServiceRequest;
   onPress?: () => void;
-  /** Show which community the request belongs to (admin view). */
-  showCommunity?: boolean;
+  /** Show which property the request belongs to (admin view). */
+  showProperty?: boolean;
 }
 
 /** Shared list row summarising a service request. */
-export function RequestCard({ request, onPress, showCommunity }: RequestCardProps) {
+export function RequestCard({ request, onPress, showProperty }: RequestCardProps) {
   const service = findService(request.serviceId);
   const technician = findUser(request.assignedTechnicianId);
-  const community = findCommunity(request.communityId);
+  const property = findProperty(request.propertyId);
+  const labels = getPropertyLabels(property?.propertyType ?? 'residential');
 
   const locationParts = [];
-  if (request.communityId) {
-    if (showCommunity && community?.name) locationParts.push(community.name);
-    locationParts.push(request.flatNumber ? `Flat ${request.flatNumber}` : 'Common area');
+  if (request.propertyId) {
+    if (showProperty && property?.name) locationParts.push(property.name);
+    locationParts.push(request.unitNumber ? `${labels.unit} ${request.unitNumber}` : 'Common area');
   } else if (request.address) {
     locationParts.push(request.address);
   }

@@ -6,16 +6,16 @@ import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import {
-  createCommunity,
+  createProperty,
   findUser,
-  listCommunities,
+  listProperties,
   listRequests,
-  getAmcUsageForCommunity,
+  getAmcUsageForProperty,
 } from '@/services/api';
 
-function CommunityAmcSection({ communityId }: { communityId: string }) {
+function PropertyAmcSection({ propertyId }: { propertyId: string }) {
   const { colors } = useTheme();
-  const amcUsage = useAsync(() => getAmcUsageForCommunity(communityId), [communityId]);
+  const amcUsage = useAsync(() => getAmcUsageForProperty(propertyId), [propertyId]);
 
   if (amcUsage.loading || !amcUsage.data) {
     return <ActivityIndicator style={{ marginVertical: Spacing.md }} />;
@@ -27,7 +27,7 @@ function CommunityAmcSection({ communityId }: { communityId: string }) {
     return (
       <View style={[styles.amcSection, { borderColor: colors.border }]}>
         <Text variant="caption" color="textSecondary">
-          No AMC contract specified for this community.
+          No AMC contract specified for this property.
         </Text>
       </View>
     );
@@ -35,7 +35,7 @@ function CommunityAmcSection({ communityId }: { communityId: string }) {
 
   return (
     <View style={[styles.amcSection, { borderColor: colors.border }]}>
-      <AmcTracker title="Overall Flat-Level Quotas" usageList={flatUsageSummary} />
+      <AmcTracker title="Overall Flat/Unit Quotas" usageList={flatUsageSummary} />
       <View style={styles.spacer} />
       <AmcTracker title="Common Space Quotas" usageList={commonUsage} />
     </View>
@@ -44,16 +44,16 @@ function CommunityAmcSection({ communityId }: { communityId: string }) {
 
 export default function AdminCommunities() {
   const { colors } = useTheme();
-  const communities = useAsync(() => listCommunities(), []);
+  const properties = useAsync(() => listProperties(), []);
   const requests = useAsync(() => listRequests(), []);
 
   const [showForm, setShowForm] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // Community Details
+  // Property Details
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
-  const [flats, setFlats] = useState('');
+  const [units, setUnits] = useState('');
   const [saving, setSaving] = useState(false);
 
   // AMC Contract Quotas State (Preloaded with standard defaults)
@@ -66,19 +66,20 @@ export default function AdminCommunities() {
   const [commonDeepCleaning, setCommonDeepCleaning] = useState('4');
   const [commonPestControl, setCommonPestControl] = useState('4');
 
-  const requestCount = (communityId: string) =>
-    (requests.data ?? []).filter((r) => r.communityId === communityId).length;
+  const requestCount = (propertyId: string) =>
+    (requests.data ?? []).filter((r) => r.propertyId === propertyId).length;
 
   const handleCreate = async () => {
     if (!name.trim()) return;
     setSaving(true);
-    await createCommunity({
+    await createProperty({
       name: name.trim(),
+      propertyType: 'residential',
       address: '',
       city: city.trim(),
-      totalFlats: Number(flats) || 0,
+      totalUnits: Number(units) || 0,
       caretakerId: null,
-      amcServiceIds: ['s1', 's2', 's3', 's4', 's5', 's7'], // Default basic service suite catalog
+      amcServiceIds: ['s1', 's3', 's5', 's7'], // Default basic service suite catalog
       amcContract: {
         plumbingChecksPerFlat: Number(plumbing) || 0,
         electricalChecksPerFlat: Number(electrical) || 0,
@@ -93,7 +94,7 @@ export default function AdminCommunities() {
     setSaving(false);
     setName('');
     setCity('');
-    setFlats('');
+    setUnits('');
     // Reset AMC states to defaults
     setPlumbing('2');
     setElectrical('2');
@@ -104,12 +105,12 @@ export default function AdminCommunities() {
     setCommonDeepCleaning('4');
     setCommonPestControl('4');
     setShowForm(false);
-    communities.reload();
+    properties.reload();
   };
 
   return (
     <Screen
-      title="Communities"
+      title="Properties"
       subtitle="Associations & caretakers"
       headerRight={
         <Button
@@ -122,14 +123,14 @@ export default function AdminCommunities() {
     >
       {showForm && (
         <Card style={styles.form}>
-          <Text variant="heading" style={{ fontSize: 16 }}>Community Info</Text>
-          <TextField label="Community name" value={name} onChangeText={setName} placeholder="e.g. Sunrise Towers" />
+          <Text variant="heading" style={{ fontSize: 16 }}>Property Info</Text>
+          <TextField label="Property name" value={name} onChangeText={setName} placeholder="e.g. Sunrise Towers" />
           <View style={styles.inlineRow}>
             <View style={styles.flex}>
               <TextField label="City" value={city} onChangeText={setCity} placeholder="e.g. Pune" />
             </View>
             <View style={styles.flex}>
-              <TextField label="Total flats" value={flats} onChangeText={setFlats} keyboardType="number-pad" placeholder="120" />
+              <TextField label="Total units" value={units} onChangeText={setUnits} keyboardType="number-pad" placeholder="120" />
             </View>
           </View>
 
@@ -137,28 +138,28 @@ export default function AdminCommunities() {
           
           <View style={styles.inlineRow}>
             <View style={styles.flex}>
-              <TextField label="Plumbing / Flat" value={plumbing} onChangeText={setPlumbing} keyboardType="number-pad" />
+              <TextField label="Plumbing / Unit" value={plumbing} onChangeText={setPlumbing} keyboardType="number-pad" />
             </View>
             <View style={styles.flex}>
-              <TextField label="Electrical / Flat" value={electrical} onChangeText={setElectrical} keyboardType="number-pad" />
-            </View>
-          </View>
-
-          <View style={styles.inlineRow}>
-            <View style={styles.flex}>
-              <TextField label="HVAC / Flat" value={hvac} onChangeText={setHvac} keyboardType="number-pad" />
-            </View>
-            <View style={styles.flex}>
-              <TextField label="Deep Clean / Flat" value={deepCleaning} onChangeText={setDeepCleaning} keyboardType="number-pad" />
+              <TextField label="Electrical / Unit" value={plumbing} onChangeText={setElectrical} keyboardType="number-pad" />
             </View>
           </View>
 
           <View style={styles.inlineRow}>
             <View style={styles.flex}>
-              <TextField label="Pest Control / Flat" value={pestControl} onChangeText={setPestControl} keyboardType="number-pad" />
+              <TextField label="HVAC / Unit" value={hvac} onChangeText={setHvac} keyboardType="number-pad" />
             </View>
             <View style={styles.flex}>
-              <TextField label="Emergency Calls / Flat" value={emergencyCalls} onChangeText={setEmergencyCalls} keyboardType="number-pad" />
+              <TextField label="Deep Clean / Unit" value={deepCleaning} onChangeText={setDeepCleaning} keyboardType="number-pad" />
+            </View>
+          </View>
+
+          <View style={styles.inlineRow}>
+            <View style={styles.flex}>
+              <TextField label="Pest Control / Unit" value={pestControl} onChangeText={setPestControl} keyboardType="number-pad" />
+            </View>
+            <View style={styles.flex}>
+              <TextField label="Emergency Calls / Unit" value={emergencyCalls} onChangeText={setEmergencyCalls} keyboardType="number-pad" />
             </View>
           </View>
 
@@ -171,36 +172,36 @@ export default function AdminCommunities() {
             </View>
           </View>
 
-          <Button label="Create community" onPress={handleCreate} loading={saving} fullWidth style={{ marginTop: Spacing.sm }} />
+          <Button label="Create property" onPress={handleCreate} loading={saving} fullWidth style={{ marginTop: Spacing.sm }} />
         </Card>
       )}
 
-      {communities.loading || !communities.data ? (
+      {properties.loading || !properties.data ? (
         <ActivityIndicator style={styles.loader} />
       ) : (
-        communities.data.map((community) => {
-          const caretaker = findUser(community.caretakerId);
-          const isExpanded = expandedId === community.id;
+        properties.data.map((property) => {
+          const caretaker = findUser(property.caretakerId);
+          const isExpanded = expandedId === property.id;
           return (
-            <Card key={community.id} onPress={() => setExpandedId(isExpanded ? null : community.id)}>
+            <Card key={property.id} onPress={() => setExpandedId(isExpanded ? null : property.id)}>
               <View style={styles.row}>
                 <View style={styles.flex}>
-                  <Text variant="heading">{community.name}</Text>
+                  <Text variant="heading">{property.name}</Text>
                   <Text variant="caption" color="textSecondary">
-                    {community.city} · {community.totalFlats} flats
+                    {property.city} · {property.totalUnits} units ({property.propertyType})
                   </Text>
                 </View>
-                <Badge label={`${requestCount(community.id)} req`} tone="muted" />
+                <Badge label={`${requestCount(property.id)} req`} tone="muted" />
               </View>
               <Text variant="caption" color="textSecondary">
                 Caretaker: {caretaker ? caretaker.name : 'Unassigned'}
               </Text>
               <Text variant="caption" color="textSecondary">
-                AMC Quotas: {community.amcContract ? 'Configured' : 'None'} · Tap to view usage
+                AMC Quotas: {property.amcContract ? 'Configured' : 'None'} · Tap to view usage
               </Text>
 
               {isExpanded && (
-                <CommunityAmcSection communityId={community.id} />
+                <PropertyAmcSection propertyId={property.id} />
               )}
             </Card>
           );

@@ -15,23 +15,23 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { findCommunity, getRequestSummary, listRequests, getAmcUsageForCommunity } from '@/services/api';
+import { findProperty, getRequestSummary, listRequests, getAmcUsageForProperty } from '@/services/api';
 
 export default function CaretakerDashboard() {
   const { user } = useAuth();
   const { colors } = useTheme();
   const router = useRouter();
-  const communityId = user && user.role === 'caretaker' ? user.communityId : undefined;
-  const community = findCommunity(communityId);
+  const propertyId = user && user.role === 'caretaker' ? user.propertyId : undefined;
+  const property = findProperty(propertyId);
 
-  const summary = useAsync(() => getRequestSummary({ communityId }), [communityId]);
-  const requests = useAsync(() => listRequests({ communityId }), [communityId]);
-  const amcUsage = useAsync(() => getAmcUsageForCommunity(communityId ?? ''), [communityId]);
+  const summary = useAsync(() => getRequestSummary({ propertyId }), [propertyId]);
+  const requests = useAsync(() => listRequests({ propertyId }), [propertyId]);
+  const amcUsage = useAsync(() => getAmcUsageForProperty(propertyId ?? ''), [propertyId]);
 
   return (
     <Screen
-      title={community?.name ?? 'My community'}
-      subtitle="Community operations overview"
+      title={property?.name ?? 'My property'}
+      subtitle="Property operations overview"
       headerRight={<SignOutButton />}
     >
       {summary.loading || !summary.data ? (
@@ -40,11 +40,11 @@ export default function CaretakerDashboard() {
         <StatusProgressBar summary={summary.data} />
       )}
 
-      {/* ── Community AMC Tracking Card ─────────────── */}
+      {/* ── Property AMC Tracking Card ─────────────── */}
       {!amcUsage.loading && amcUsage.data && amcUsage.data.flatUsageSummary.length > 0 && (
         <Card style={styles.amcCard}>
           <Text variant="heading" style={{ fontSize: 16 }}>AMC Contract Consumption</Text>
-          <AmcTracker title="Overall Flat-Level Quotas" usageList={amcUsage.data.flatUsageSummary} />
+          <AmcTracker title="Overall Flat/Unit Quotas" usageList={amcUsage.data.flatUsageSummary} />
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
           <AmcTracker title="Common Space Quotas" usageList={amcUsage.data.commonUsage} />
         </Card>

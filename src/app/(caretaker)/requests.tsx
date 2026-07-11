@@ -12,24 +12,24 @@ import {
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/use-async';
-import { findCommunity, listRequests } from '@/services/api';
+import { findProperty, listRequests } from '@/services/api';
 
 export default function CaretakerRequests() {
   const { user } = useAuth();
   const router = useRouter();
-  const communityId = user && user.role === 'caretaker' ? user.communityId : undefined;
-  const community = findCommunity(communityId);
+  const propertyId = user && user.role === 'caretaker' ? user.propertyId : undefined;
+  const property = findProperty(propertyId);
 
   const { data, loading, reload } = useAsync(
-    () => listRequests({ communityId }),
-    [communityId],
+    () => listRequests({ propertyId }),
+    [propertyId],
   );
   const [showForm, setShowForm] = useState(false);
 
   return (
     <Screen
       title="Requests"
-      subtitle="Raise & track community requests"
+      subtitle="Raise & track property requests"
       headerRight={
         <Button
           label={showForm ? 'Close' : 'New'}
@@ -39,12 +39,12 @@ export default function CaretakerRequests() {
         />
       }
     >
-      {showForm && communityId && user && (
+      {showForm && propertyId && user && (
         <NewRequestForm
-          communityId={communityId}
+          propertyId={propertyId}
           raisedById={user.id}
           raisedByRole="caretaker"
-          allowedServiceIds={community?.amcServiceIds}
+          allowedServiceIds={property?.amcServiceIds}
           onCreated={() => {
             setShowForm(false);
             reload();

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 
 import { EmptyState, NewRequestForm, Screen } from '@/components';
 import { useAuth } from '@/context/AuthContext';
-import { findCommunity } from '@/services/api';
+import { findProperty } from '@/services/api';
 
 export default function ResidentNewRequest() {
   const { user } = useAuth();
@@ -13,7 +13,7 @@ export default function ResidentNewRequest() {
 
   const resident = isResident ? (user as any) : undefined;
   const publicUser = isPublic ? (user as any) : undefined;
-  const community = resident ? findCommunity(resident.communityId) : undefined;
+  const property = resident ? findProperty(resident.propertyId) : undefined;
 
   return (
     <Screen
@@ -22,11 +22,11 @@ export default function ResidentNewRequest() {
     >
       {isResident && resident ? (
         <NewRequestForm
-          communityId={resident.communityId}
+          propertyId={resident.propertyId}
           raisedById={resident.id}
           raisedByRole="resident"
-          flatNumber={resident.flatNumber}
-          allowedServiceIds={community?.amcServiceIds}
+          unitNumber={resident.unitNumber}
+          allowedServiceIds={property?.amcServiceIds}
           onCreated={() => router.replace('/(resident)/requests' as never)}
         />
       ) : isPublic && publicUser ? (

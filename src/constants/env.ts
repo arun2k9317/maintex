@@ -1,0 +1,3 @@
+// Replace these values with your actual credentials from the Supabase Project Dashboard
+export const SUPABASE_URL = 'https://fmuftfyojtudvdfqhvuk.supabase.co';
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtdWZ0ZnlvanR1ZHZkZnFodnVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM1MjM1MjksImV4cCI6MjA5OTA5OTUyOX0.uZVntFuA_wfuivBFu4_VeN0WxJ9PHqKBP6eERVaDr0Y';

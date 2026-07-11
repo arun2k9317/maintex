@@ -1,9 +1,5 @@
 /**
  * Domain model for Maintex.
- *
- * These interfaces describe the shape of the dummy JSON data today and are the
- * contract the eventual PostgreSQL-backed API is expected to honour. Keep the
- * JSON files in `src/data` in sync with these types.
  */
 
 export type UserRole = 'admin' | 'caretaker' | 'resident' | 'technician' | 'public';
@@ -11,7 +7,7 @@ export type UserRole = 'admin' | 'caretaker' | 'resident' | 'technician' | 'publ
 /** A field staff member is either a skilled technician or a helper. */
 export type StaffType = 'technician' | 'helper';
 
-/** Whether a resident owns or rents the flat. */
+/** Whether an occupant owns or rents the property unit. */
 export type Ownership = 'owner' | 'tenant';
 
 /** Fields shared by every user regardless of role. */
@@ -19,8 +15,7 @@ export interface BaseUser {
   id: string;
   name: string;
   email: string;
-  /** Plain-text only because this is dummy data; real auth will hash this. */
-  password: string;
+  password?: string;
   phone: string;
   role: UserRole;
   avatarUrl?: string;
@@ -32,22 +27,22 @@ export interface AdminUser extends BaseUser {
   role: 'admin';
 }
 
-/** Caretaker / association manager scoped to a single community. */
+/** Caretaker / property manager scoped to a single property. */
 export interface CaretakerUser extends BaseUser {
   role: 'caretaker';
-  communityId: string;
+  propertyId: string;
 }
 
-/** Flat owner or tenant scoped to a community + flat. */
-export interface ResidentUser extends BaseUser {
+/** Occupant (resident, tenant, office admin, store manager) scoped to a property + unit. */
+export interface OccupantUser extends BaseUser {
   role: 'resident';
-  communityId: string;
+  propertyId: string;
   block?: string;
-  flatNumber: string;
+  unitNumber: string;
   ownership: Ownership;
 }
 
-/** General public user not associated with any community. */
+/** General public user not associated with any specific property. */
 export interface PublicUser extends BaseUser {
   role: 'public';
   address: string;
@@ -64,7 +59,7 @@ export interface TechnicianUser extends BaseUser {
 export type User =
   | AdminUser
   | CaretakerUser
-  | ResidentUser
+  | OccupantUser
   | PublicUser
   | TechnicianUser;
 
@@ -88,21 +83,27 @@ export interface AmcServiceUsage {
   icon: string;
 }
 
-export interface CommunityAmcStats {
+export interface PropertyAmcStats {
   flatUsageSummary: AmcServiceUsage[];
   commonUsage: AmcServiceUsage[];
 }
 
-/** A flat association / gated community managed by Maintex. */
-export interface Community {
+export type PropertyType = 'residential' | 'commercial' | 'retail' | 'educational' | 'hospitality';
+
+export type AmcPlanTier = 'silver' | 'gold' | 'platinum' | 'custom';
+
+/** A property managed by Maintex. */
+export interface Property {
   id: string;
   name: string;
+  propertyType: PropertyType;
+  amcPlan?: AmcPlanTier;
   address: string;
   city: string;
-  totalFlats: number;
-  /** Caretaker assigned to run the community day-to-day. */
+  totalUnits: number;
+  /** Caretaker / Property Manager assigned to run the property day-to-day. */
   caretakerId: string | null;
-  /** Services included in this community's AMC catalog. */
+  /** Services included in this property's AMC catalog. */
   amcServiceIds: string[];
   amcContract?: AmcContract;
   createdAt: string;
@@ -138,17 +139,17 @@ export type RequestStatus =
 
 export type RequestPriority = 'low' | 'medium' | 'high';
 
-/** A ticket raised by a resident or caretaker for a service. */
+/** A ticket raised by an occupant or caretaker for a service. */
 export interface ServiceRequest {
   id: string;
   ticketNo: string;
   serviceId: string;
-  communityId?: string;
-  /** Present when the request is for a specific flat. */
-  flatNumber?: string;
+  propertyId?: string;
+  /** Present when the request is for a specific unit (flat, office, shop, room). */
+  unitNumber?: string;
   /** Present when a request is raised by a public user. */
   address?: string;
-  /** User who created the request (resident, caretaker or public). */
+  /** User who created the request (occupant, caretaker or public). */
   raisedById: string;
   raisedByRole: UserRole;
   assignedTechnicianId: string | null;

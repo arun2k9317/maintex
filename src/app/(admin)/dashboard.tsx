@@ -23,7 +23,7 @@ import {
   listRequests,
   listStaff,
   findService,
-  findCommunity,
+  findProperty,
   findUser,
 } from '@/services/api';
 
@@ -39,8 +39,8 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<'pending' | 'planner'>('pending');
 
   const pending = requests.data?.filter((r) => r.status === 'pending') ?? [];
-  const pendingAmc = pending.filter((r) => !!r.communityId);
-  const pendingPublic = pending.filter((r) => !r.communityId);
+  const pendingAmc = pending.filter((r) => !!r.propertyId);
+  const pendingPublic = pending.filter((r) => !r.propertyId);
 
   // AMC Planner categorization logic
   const activeRequests = requests.data ?? [];
@@ -76,7 +76,7 @@ export default function AdminDashboard() {
   return (
     <Screen
       title={`Hi, ${user?.name.split(' ')[0] ?? 'Admin'}`}
-      subtitle="All communities · live operations"
+      subtitle="All properties · live operations"
       headerRight={<SignOutButton />}
     >
       {summary.loading || !summary.data ? (
@@ -126,20 +126,20 @@ export default function AdminDashboard() {
           <View style={styles.sectionHeaderWrap}>
             <Ionicons name="business-outline" size={18} color={colors.textSecondary} />
             <Text variant="heading" style={styles.sectionTitleCompact}>
-              Pending AMC Community Requests ({pendingAmc.length})
+              Pending AMC Property Requests ({pendingAmc.length})
             </Text>
           </View>
 
           {requests.loading ? (
             <ActivityIndicator style={styles.loader} />
           ) : pendingAmc.length === 0 ? (
-            <EmptyState title="No pending AMC requests" message="All community requests are assigned." />
+            <EmptyState title="No pending AMC requests" message="All property requests are assigned." />
           ) : (
             pendingAmc.map((request) => (
               <RequestCard
                 key={request.id}
                 request={request}
-                showCommunity
+                showProperty
                 onPress={() => router.push(`/request/${request.id}` as never)}
               />
             ))
@@ -197,7 +197,7 @@ export default function AdminDashboard() {
                           {req.ticketNo} · {findService(req.serviceId)?.name}
                         </Text>
                         <Text variant="caption" color="textSecondary">
-                          {findCommunity(req.communityId)?.name} · {req.flatNumber ? `Flat ${req.flatNumber}` : 'Common space'}
+                          {findProperty(req.propertyId)?.name} · {req.unitNumber ? `Unit ${req.unitNumber}` : 'Common space'}
                         </Text>
                       </View>
                       <Badge

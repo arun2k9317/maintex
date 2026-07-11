@@ -23,7 +23,7 @@ import { useAsync } from '@/hooks/use-async';
 import {
   addWorkLog,
   assignTechnician,
-  findCommunity,
+  findProperty,
   findService,
   findUser,
   getRequestById,
@@ -31,6 +31,7 @@ import {
   listWorkLogs,
   updateRequestStatus,
 } from '@/services/api';
+import { getPropertyLabels } from '@/constants/property-labels';
 
 export default function RequestDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,7 +45,7 @@ export default function RequestDetail() {
 
   const data = request.data;
   const service = findService(data?.serviceId);
-  const community = findCommunity(data?.communityId);
+  const property = findProperty(data?.propertyId);
   const raisedBy = findUser(data?.raisedById);
   const technician = findUser(data?.assignedTechnicianId);
 
@@ -115,6 +116,8 @@ export default function RequestDetail() {
     );
   }
 
+  const labels = getPropertyLabels(property?.propertyType);
+
   return (
     <>
       <Stack.Screen options={{ headerShown: true, title: data.ticketNo }} />
@@ -129,10 +132,10 @@ export default function RequestDetail() {
             {data.description}
           </Text>
           <View style={styles.metaList}>
-            {data.communityId ? (
+            {data.propertyId ? (
               <>
-                <Meta label="Community" value={community?.name ?? '—'} />
-                <Meta label="Location" value={data.flatNumber ? `Flat ${data.flatNumber}` : 'Common area'} />
+                <Meta label={labels.property} value={property?.name ?? '—'} />
+                <Meta label="Location" value={data.unitNumber ? `${labels.unit} ${data.unitNumber}` : 'Common area'} />
               </>
             ) : (
               <Meta label="Service Address" value={data.address ?? '—'} />

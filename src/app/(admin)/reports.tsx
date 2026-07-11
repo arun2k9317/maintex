@@ -3,11 +3,11 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Card, Screen, StatCard, Text } from '@/components';
 import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
-import { listCommunities, listRequests } from '@/services/api';
+import { listProperties, listRequests } from '@/services/api';
 
 export default function AdminReports() {
   const requests = useAsync(() => listRequests(), []);
-  const communities = useAsync(() => listCommunities(), []);
+  const properties = useAsync(() => listProperties(), []);
 
   const rows = requests.data ?? [];
   const completed = rows.filter((r) => r.status === 'completed').length;
@@ -15,7 +15,7 @@ export default function AdminReports() {
 
   return (
     <Screen title="Reports" subtitle="Monthly service summary">
-      {requests.loading || !requests.data || !communities.data ? (
+      {requests.loading || !requests.data || !properties.data ? (
         <ActivityIndicator style={styles.loader} />
       ) : (
         <>
@@ -25,18 +25,18 @@ export default function AdminReports() {
           </View>
 
           <Text variant="heading" style={styles.sectionTitle}>
-            By community
+            By property
           </Text>
-          {communities.data.map((community) => {
-            const communityRows = rows.filter((r) => r.communityId === community.id);
-            const done = communityRows.filter((r) => r.status === 'completed').length;
-            const open = communityRows.length - done;
+          {properties.data.map((property) => {
+            const propertyRows = rows.filter((r) => r.propertyId === property.id);
+            const done = propertyRows.filter((r) => r.status === 'completed').length;
+            const open = propertyRows.length - done;
             return (
-              <Card key={community.id}>
-                <Text variant="heading">{community.name}</Text>
+              <Card key={property.id}>
+                <Text variant="heading">{property.name}</Text>
                 <View style={styles.statRow}>
                   <Text variant="caption" color="textSecondary">
-                    {communityRows.length} total
+                    {propertyRows.length} total
                   </Text>
                   <Text variant="caption" color="textSecondary">
                     {open} open

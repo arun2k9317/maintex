@@ -11,9 +11,9 @@ const STATUSES: RequestStatus[] = ['pending', 'assigned', 'in_progress', 'comple
 
 export default function CaretakerReports() {
   const { user } = useAuth();
-  const communityId = user && user.role === 'caretaker' ? user.communityId : undefined;
+  const propertyId = user && user.role === 'caretaker' ? user.propertyId : undefined;
 
-  const { data, loading } = useAsync(() => listRequests({ communityId }), [communityId]);
+  const { data, loading } = useAsync(() => listRequests({ propertyId }), [propertyId]);
   const rows = data ?? [];
 
   const byService = rows.reduce<Record<string, number>>((acc, r) => {
@@ -22,7 +22,7 @@ export default function CaretakerReports() {
   }, {});
 
   return (
-    <Screen title="Reports" subtitle="Consolidated community report">
+    <Screen title="Reports" subtitle="Consolidated property report">
       {loading ? (
         <ActivityIndicator style={styles.loader} />
       ) : (

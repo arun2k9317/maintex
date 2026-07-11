@@ -24,8 +24,8 @@ export default function TechnicianDashboard() {
   );
   const rows = data ?? [];
   const todo = rows.filter((r) => r.status === 'assigned' || r.status === 'in_progress');
-  const todoAmc = todo.filter((r) => !!r.communityId);
-  const todoPublic = todo.filter((r) => !r.communityId);
+  const todoAmc = todo.filter((r) => !!r.propertyId);
+  const todoPublic = todo.filter((r) => !r.propertyId);
 
   return (
     <Screen
@@ -47,19 +47,19 @@ export default function TechnicianDashboard() {
       )}
 
       <Text variant="heading" style={styles.sectionTitle}>
-        Pending AMC Community Jobs ({todoAmc.length})
+        Pending AMC Property Jobs ({todoAmc.length})
       </Text>
 
       {loading ? (
         <ActivityIndicator style={styles.loader} />
       ) : todoAmc.length === 0 ? (
-        <EmptyState title="No AMC tasks" message="No community tasks assigned." />
+        <EmptyState title="No AMC tasks" message="No property tasks assigned." />
       ) : (
         todoAmc.map((request) => (
           <RequestCard
             key={request.id}
             request={request}
-            showCommunity
+            showProperty
             onPress={() => router.push(`/request/${request.id}` as never)}
           />
         ))

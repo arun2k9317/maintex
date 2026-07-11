@@ -15,7 +15,7 @@
     "password": "maintex123",
     "phone": "+91 98800 20001",
     "role": "caretaker",
-    "communityId": "c1",
+    "propertyId": "c1",
     "createdAt": "2026-01-13T08:00:00.000Z"
   },
   {
@@ -25,7 +25,7 @@
     "password": "maintex123",
     "phone": "+91 98800 20002",
     "role": "caretaker",
-    "communityId": "c2",
+    "propertyId": "c2",
     "createdAt": "2026-02-04T08:00:00.000Z"
   },
   {
@@ -35,9 +35,9 @@
     "password": "maintex123",
     "phone": "+91 98800 30001",
     "role": "resident",
-    "communityId": "c1",
+    "propertyId": "c1",
     "block": "A",
-    "flatNumber": "A-101",
+    "unitNumber": "A-101",
     "ownership": "owner",
     "createdAt": "2026-01-20T08:00:00.000Z"
   },
@@ -48,9 +48,9 @@
     "password": "maintex123",
     "phone": "+91 98800 30002",
     "role": "resident",
-    "communityId": "c1",
+    "propertyId": "c1",
     "block": "B",
-    "flatNumber": "B-204",
+    "unitNumber": "B-204",
     "ownership": "tenant",
     "createdAt": "2026-01-22T08:00:00.000Z"
   },
@@ -61,8 +61,8 @@
     "password": "maintex123",
     "phone": "+91 98800 30003",
     "role": "resident",
-    "communityId": "c2",
-    "flatNumber": "1203",
+    "propertyId": "c2",
+    "unitNumber": "1203",
     "ownership": "owner",
     "createdAt": "2026-02-10T08:00:00.000Z"
   },
@@ -73,8 +73,8 @@
     "password": "maintex123",
     "phone": "+91 98800 30004",
     "role": "resident",
-    "communityId": "c2",
-    "flatNumber": "0805",
+    "propertyId": "c2",
+    "unitNumber": "0805",
     "ownership": "tenant",
     "createdAt": "2026-02-14T08:00:00.000Z"
   },
@@ -85,9 +85,9 @@
     "password": "maintex123",
     "phone": "+91 98800 30005",
     "role": "resident",
-    "communityId": "c3",
+    "propertyId": "c3",
     "block": "C",
-    "flatNumber": "C-302",
+    "unitNumber": "C-302",
     "ownership": "owner",
     "createdAt": "2026-03-25T08:00:00.000Z"
   },

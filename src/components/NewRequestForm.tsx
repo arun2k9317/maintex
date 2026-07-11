@@ -5,6 +5,7 @@ import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { createRequest, listServices } from '@/services/api';
 import type { RequestPriority, UserRole } from '@/types';
+import { getPropertyLabels } from '@/constants/property-labels';
 
 import { Button } from './Button';
 import { Card } from './Card';
@@ -12,12 +13,13 @@ import { Text } from './Text';
 import { TextField } from './TextField';
 
 interface NewRequestFormProps {
-  communityId?: string;
+  propertyId?: string;
+  propertyType?: any;
   raisedById: string;
   raisedByRole: UserRole;
-  /** Fixed flat (resident) or undefined for a common-area / on-behalf request. */
-  flatNumber?: string;
-  /** Limit selectable services to a community's AMC catalog when provided. */
+  /** Fixed unit number or undefined for a common-area / on-behalf request. */
+  unitNumber?: string;
+  /** Limit selectable services to a property's AMC catalog when provided. */
   allowedServiceIds?: string[];
   initialAddress?: string;
   onCreated: () => void;
@@ -26,10 +28,11 @@ interface NewRequestFormProps {
 const PRIORITIES: RequestPriority[] = ['low', 'medium', 'high'];
 
 export function NewRequestForm({
-  communityId,
+  propertyId,
+  propertyType = 'residential',
   raisedById,
   raisedByRole,
-  flatNumber,
+  unitNumber,
   allowedServiceIds,
   initialAddress,
   onCreated,
@@ -45,15 +48,17 @@ export function NewRequestForm({
   const [address, setAddress] = useState(initialAddress ?? '');
   const [saving, setSaving] = useState(false);
 
+  const labels = getPropertyLabels(propertyType);
+
   const submit = async () => {
     if (!serviceId || !description.trim()) return;
-    if (!communityId && !address.trim()) return;
+    if (!propertyId && !address.trim()) return;
     setSaving(true);
     await createRequest({
       serviceId,
-      communityId,
-      flatNumber,
-      address: communityId ? undefined : address.trim(),
+      propertyId,
+      unitNumber,
+      address: propertyId ? undefined : address.trim(),
       raisedById,
       raisedByRole,
       priority,
@@ -100,7 +105,7 @@ export function NewRequestForm({
         ))}
       </View>
 
-      {!communityId && (
+      {!propertyId && (
         <TextField
           label="Service Address"
           value={address}
@@ -126,7 +131,7 @@ export function NewRequestForm({
         label="Submit request"
         onPress={submit}
         loading={saving}
-        disabled={!serviceId || !description.trim() || (!communityId && !address.trim())}
+        disabled={!serviceId || !description.trim() || (!propertyId && !address.trim())}
         fullWidth
       />
     </Card>

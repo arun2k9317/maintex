@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   View,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -68,15 +69,14 @@ export default function LoginScreen() {
         <View style={styles.container}>
           {/* ── Branded header ────────────────────────────── */}
           <View style={styles.brand}>
-            <View style={[styles.logo, { backgroundColor: Palette.sand300 }]}>
-              <Text variant="title" style={{ color: Palette.navy900 }}>
-                M
-              </Text>
+            <View style={styles.logoContainer}>
+              <Image
+                source={require('../../assets/images/maintex_logo_nobg.png')}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
             </View>
-            <Text variant="display" style={{ color: Palette.white }}>
-              Maintex
-            </Text>
-            <Text variant="body" style={{ color: Palette.navy300, textAlign: 'center' }}>
+            <Text variant="body" style={{ color: Palette.navy300, textAlign: 'center', marginTop: Spacing.sm }}>
               Facility management, simplified.
             </Text>
           </View>
@@ -166,13 +166,23 @@ const styles = StyleSheet.create({
     gap: Spacing.xxl,
   },
   brand: { alignItems: 'center', gap: Spacing.sm },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.xl,
+  logoContainer: {
+    backgroundColor: Palette.white,
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  logoImage: {
+    width: 220,
+    height: 100,
+    alignSelf: 'center',
   },
   formCard: {
     gap: Spacing.md,
