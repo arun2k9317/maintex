@@ -3,6 +3,7 @@
  */
 
 import { supabase } from './supabase';
+import * as ImageManipulator from 'expo-image-manipulator';
 import communitiesDataRaw from '@/data/communities.json';
 import serviceRequestsDataRaw from '@/data/serviceRequests.json';
 import servicesDataRaw from '@/data/services.json';
@@ -601,7 +602,7 @@ export async function uploadFileToStorage(
   bucketName: string,
   fileUriOrBase64: string,
 ): Promise<string> {
-  const filename = `${uid('file')}.${fileUriOrBase64.startsWith('data:image') ? 'png' : 'jpg'}`;
+  let filename = `${uid('file')}.${fileUriOrBase64.startsWith('data:image') ? 'png' : 'jpg'}`;
   let body: any;
   let contentType = 'image/jpeg';
 
@@ -642,8 +643,27 @@ export async function uploadFileToStorage(
     body = bytes.buffer;
     contentType = 'image/png';
   } else {
-    const response = await fetch(fileUriOrBase64);
-    body = await response.blob();
+    let targetUri = fileUriOrBase64;
+    filename = `${uid('file')}.webp`;
+    try {
+      const result = await ImageManipulator.manipulateAsync(
+        fileUriOrBase64,
+        [{ resize: { width: 1200 } }],
+        { format: ImageManipulator.SaveFormat.WEBP, compress: 0.85 }
+      );
+      targetUri = result.uri;
+    } catch (err) {
+      console.warn('Failed to compress image to WebP, uploading original:', err);
+    }
+
+    const formData = new FormData();
+    formData.append('file', {
+      uri: targetUri,
+      name: filename,
+      type: 'image/webp',
+    } as any);
+    body = formData;
+    contentType = 'multipart/form-data';
   }
 
   const { data, error } = await supabase.storage

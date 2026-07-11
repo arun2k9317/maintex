@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 import SignatureScreen from 'react-native-signature-canvas';
 import type { SignatureViewRef } from 'react-native-signature-canvas';
 
@@ -67,17 +67,42 @@ export default function RequestDetail() {
   };
 
   const assign = async (technicianId: string) => {
-    setBusy(true);
-    await assignTechnician(id, technicianId);
-    setBusy(false);
-    reloadAll();
+    const techName = staff.data?.find((s) => s.id === technicianId)?.name || 'this technician';
+    Alert.alert(
+      "Confirm Assignment",
+      `Are you sure you want to assign ${techName} to this request?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Confirm",
+          onPress: async () => {
+            setBusy(true);
+            await assignTechnician(id, technicianId);
+            setBusy(false);
+            reloadAll();
+          }
+        }
+      ]
+    );
   };
 
   const startJob = async () => {
-    setBusy(true);
-    await updateRequestStatus(id, 'in_progress');
-    setBusy(false);
-    reloadAll();
+    Alert.alert(
+      "Start Work?",
+      "Are you sure you want to change this ticket status to In Progress?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Start",
+          onPress: async () => {
+            setBusy(true);
+            await updateRequestStatus(id, 'in_progress');
+            setBusy(false);
+            reloadAll();
+          }
+        }
+      ]
+    );
   };
 
   const addPhoto = async () => {
@@ -89,20 +114,32 @@ export default function RequestDetail() {
 
   const complete = async () => {
     if (!user) return;
-    setBusy(true);
-    await addWorkLog({
-      requestId: id,
-      technicianId: user.id,
-      status: 'completed',
-      remarks: remarks.trim() || 'Task completed.',
-      photoUris: photos,
-      signatureUri: signature,
-    });
-    setBusy(false);
-    setRemarks('');
-    setPhotos([]);
-    setSignature(undefined);
-    reloadAll();
+    Alert.alert(
+      "Submit and Close Job?",
+      "Are you sure you have completed the service request and wish to submit the work log?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Submit",
+          onPress: async () => {
+            setBusy(true);
+            await addWorkLog({
+              requestId: id,
+              technicianId: user.id,
+              status: 'completed',
+              remarks: remarks.trim() || 'Task completed.',
+              photoUris: photos,
+              signatureUri: signature,
+            });
+            setBusy(false);
+            setRemarks('');
+            setPhotos([]);
+            setSignature(undefined);
+            reloadAll();
+          }
+        }
+      ]
+    );
   };
 
   if (request.loading || !data) {
