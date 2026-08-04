@@ -13,3 +13,5 @@ export { Text } from './Text';
 export { TextField } from './TextField';
 export { ThemeToggle } from './ThemeToggle';
 export { AmcTracker } from './AmcTracker';
+export { StarRating } from './StarRating';
+export { ConfirmationModal } from './ConfirmationModal';

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import SignatureScreen from 'react-native-signature-canvas';
 import type { SignatureViewRef } from 'react-native-signature-canvas';
 
@@ -12,6 +12,7 @@ import {
   Card,
   PriorityBadge,
   Screen,
+  StarRating,
   StatusBadge,
   Text,
   TextField,
@@ -29,6 +30,7 @@ import {
   getRequestById,
   listStaff,
   listWorkLogs,
+  submitCustomerRating,
   updateRequestStatus,
 } from '@/services/api';
 import { getPropertyLabels } from '@/constants/property-labels';
@@ -52,6 +54,8 @@ export default function RequestDetail() {
   const isManager = user?.role === 'admin' || user?.role === 'caretaker';
   const isAssignedTech =
     user?.role === 'technician' && data?.assignedTechnicianId === user.id;
+  const isRaisedByUser =
+    (user?.role === 'resident' || user?.role === 'public') && data?.raisedById === user?.id;
 
   // --- technician completion form state ---
   const [remarks, setRemarks] = useState('');
@@ -60,6 +64,15 @@ export default function RequestDetail() {
   const [showPad, setShowPad] = useState(false);
   const [busy, setBusy] = useState(false);
   const padRef = useRef<SignatureViewRef>(null);
+
+  // --- star rating state (used during technician completion signing) ---
+  const [completionRating, setCompletionRating] = useState(0);
+  const [completionFeedback, setCompletionFeedback] = useState('');
+
+  // --- resident post-completion rating state ---
+  const [residentRating, setResidentRating] = useState(0);
+  const [residentFeedback, setResidentFeedback] = useState('');
+  const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
   const reloadAll = () => {
     request.reload();
@@ -130,16 +143,36 @@ export default function RequestDetail() {
               remarks: remarks.trim() || 'Task completed.',
               photoUris: photos,
               signatureUri: signature,
+              rating: completionRating > 0 ? completionRating : undefined,
+              ratingFeedback: completionFeedback.trim() || undefined,
             });
             setBusy(false);
             setRemarks('');
             setPhotos([]);
             setSignature(undefined);
+            setCompletionRating(0);
+            setCompletionFeedback('');
             reloadAll();
           }
         }
       ]
     );
+  };
+
+  const handleResidentRatingSubmit = async () => {
+    if (residentRating < 1) {
+      Alert.alert('Rating Required', 'Please tap a star to rate this service.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await submitCustomerRating(id, residentRating, residentFeedback.trim() || undefined);
+      setRatingSubmitted(true);
+      reloadAll();
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Failed to submit rating.');
+    }
+    setBusy(false);
   };
 
   if (request.loading || !data) {
@@ -154,6 +187,7 @@ export default function RequestDetail() {
   }
 
   const labels = getPropertyLabels(property?.propertyType);
+  const hasExistingRating = !!data.customerRating;
 
   return (
     <>
@@ -234,35 +268,118 @@ export default function RequestDetail() {
               </Pressable>
             </View>
 
+            {/* ── Customer Signature ─────────────────────── */}
             <Text variant="label" color="textSecondary">
               Customer signature
             </Text>
             {signature ? (
               <View style={styles.sigDone}>
-                <Image source={{ uri: signature }} style={styles.sigPreview} resizeMode="contain" />
-                <Button label="Redo" size="sm" variant="ghost" onPress={() => setSignature(undefined)} />
+                <View style={[styles.sigPreviewWrap, { borderColor: colors.border }]}>
+                  <Image source={{ uri: signature }} style={styles.sigPreview} resizeMode="contain" />
+                </View>
+                <Button label="Redo signature" size="sm" variant="ghost" onPress={() => setSignature(undefined)} />
               </View>
             ) : showPad ? (
-              <View style={[styles.padWrap, { borderColor: colors.border }]}>
-                <SignatureScreen
-                  ref={padRef}
-                  onOK={(sig) => {
-                    setSignature(sig);
-                    setShowPad(false);
-                  }}
-                  onEmpty={() => setShowPad(false)}
-                  descriptionText="Sign above"
-                  webStyle={`.m-signature-pad--footer { display: flex; }`}
-                />
+              <View style={styles.sigPadOuter}>
+                <Text variant="caption" color="textSecondary" style={styles.sigInstruction}>
+                  Please sign below with your finger
+                </Text>
+                <View style={[styles.padWrap, { borderColor: colors.border }]}>
+                  <SignatureScreen
+                    ref={padRef}
+                    onOK={(sig) => {
+                      setSignature(sig);
+                      setShowPad(false);
+                    }}
+                    onEmpty={() => setShowPad(false)}
+                    descriptionText=""
+                    clearText="Clear"
+                    confirmText="Done"
+                    penColor="#312C51"
+                    dotSize={3}
+                    minWidth={2}
+                    maxWidth={4}
+                    backgroundColor="#FFFFFF"
+                    webStyle={`
+                      .m-signature-pad {
+                        box-shadow: none;
+                        border: none;
+                        margin: 0;
+                      }
+                      .m-signature-pad--body {
+                        border: none;
+                      }
+                      .m-signature-pad--body canvas {
+                        border-radius: 8px;
+                      }
+                      .m-signature-pad--footer {
+                        display: flex;
+                        justify-content: space-between;
+                        padding: 8px 12px;
+                        margin: 0;
+                      }
+                      .m-signature-pad--footer .button {
+                        font-size: 15px;
+                        font-weight: 600;
+                        padding: 8px 20px;
+                        border-radius: 8px;
+                        border: none;
+                        cursor: pointer;
+                      }
+                      .m-signature-pad--footer .button.clear {
+                        background-color: #F1AA9B;
+                        color: #312C51;
+                      }
+                      .m-signature-pad--footer .button.save {
+                        background-color: #F0C38E;
+                        color: #312C51;
+                      }
+                      body, html {
+                        margin: 0;
+                        padding: 0;
+                      }
+                    `}
+                  />
+                </View>
               </View>
             ) : (
-              <Button
-                label="Capture signature"
-                size="sm"
-                variant="secondary"
+              <Pressable
                 onPress={() => setShowPad(true)}
-              />
+                style={[styles.sigPrompt, { borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
+              >
+                <Ionicons name="pencil-outline" size={24} color={colors.textSecondary} />
+                <Text variant="body" color="textSecondary">
+                  Tap to capture signature
+                </Text>
+              </Pressable>
             )}
+
+            {/* ── Customer Star Rating (optional during signing) ── */}
+            <View style={[styles.ratingSection, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+              <Text variant="label" color="textSecondary" style={styles.ratingSectionTitle}>
+                ⭐ Customer service rating (optional)
+              </Text>
+              <Text variant="caption" color="textSecondary" style={styles.ratingHint}>
+                Hand the device to the customer to rate
+              </Text>
+              <StarRating
+                value={completionRating}
+                onChange={setCompletionRating}
+                size={36}
+                label=""
+              />
+              {completionRating > 0 && (
+                <TextField
+                  label="Feedback (optional)"
+                  value={completionFeedback}
+                  onChangeText={setCompletionFeedback}
+                  placeholder="Any comments about the service?"
+                  multiline
+                  numberOfLines={2}
+                  style={styles.feedbackInput}
+                />
+              )}
+            </View>
 
             <Button
               label="Complete task"
@@ -286,6 +403,78 @@ export default function RequestDetail() {
               <Text variant="caption" color="textSecondary">
                 Scheduled: {new Date(data.scheduledFor).toLocaleString()}
               </Text>
+            )}
+          </Card>
+        )}
+
+        {/* ── Completed: Rating Display / Rate Now Card ─────────── */}
+        {data.status === 'completed' && (
+          <Card style={styles.ratingCard}>
+            {hasExistingRating || ratingSubmitted ? (
+              <>
+                <View style={styles.ratingHeaderRow}>
+                  <Ionicons name="star" size={20} color="#F5A623" />
+                  <Text variant="heading" style={styles.ratingHeading}>Service Rating</Text>
+                </View>
+                <StarRating
+                  value={ratingSubmitted ? residentRating : (data.customerRating ?? 0)}
+                  readonly
+                  size={28}
+                />
+                {(ratingSubmitted ? residentFeedback : data.customerFeedback) ? (
+                  <View style={[styles.feedbackBubble, { backgroundColor: colors.surfaceElevated }]}>
+                    <Text variant="caption" color="textSecondary" style={styles.feedbackQuote}>
+                      "{ratingSubmitted ? residentFeedback : data.customerFeedback}"
+                    </Text>
+                  </View>
+                ) : null}
+                <Text variant="caption" color="textSecondary">
+                  Thank you for your feedback!
+                </Text>
+              </>
+            ) : isRaisedByUser ? (
+              <>
+                <View style={styles.ratingHeaderRow}>
+                  <Ionicons name="star-outline" size={20} color="#F5A623" />
+                  <Text variant="heading" style={styles.ratingHeading}>Rate this service</Text>
+                </View>
+                <Text variant="caption" color="textSecondary" style={styles.ratePrompt}>
+                  How was your experience? Tap the stars to rate.
+                </Text>
+                <StarRating
+                  value={residentRating}
+                  onChange={setResidentRating}
+                  size={36}
+                />
+                {residentRating > 0 && (
+                  <TextField
+                    label="Feedback (optional)"
+                    value={residentFeedback}
+                    onChangeText={setResidentFeedback}
+                    placeholder="Tell us about your experience..."
+                    multiline
+                    numberOfLines={2}
+                    style={styles.feedbackInput}
+                  />
+                )}
+                <Button
+                  label="Submit Rating"
+                  onPress={handleResidentRatingSubmit}
+                  loading={busy}
+                  disabled={residentRating < 1}
+                  fullWidth
+                />
+              </>
+            ) : (
+              <>
+                <View style={styles.ratingHeaderRow}>
+                  <Ionicons name="star-outline" size={20} color={colors.textSecondary} />
+                  <Text variant="heading" style={styles.ratingHeading}>No rating yet</Text>
+                </View>
+                <Text variant="caption" color="textSecondary">
+                  The customer has not rated this service yet.
+                </Text>
+              </>
             )}
           </Card>
         )}
@@ -321,6 +510,17 @@ export default function RequestDetail() {
               )}
               {log.signatureUri && (
                 <Image source={{ uri: log.signatureUri }} style={styles.sigPreview} resizeMode="contain" />
+              )}
+              {/* Show rating in work log if present */}
+              {log.rating && log.rating > 0 && (
+                <View style={styles.logRating}>
+                  <StarRating value={log.rating} readonly size={16} compact />
+                  {log.ratingFeedback ? (
+                    <Text variant="caption" color="textSecondary" style={styles.logFeedback}>
+                      "{log.ratingFeedback}"
+                    </Text>
+                  ) : null}
+                </View>
               )}
             </Card>
           ))
@@ -360,8 +560,82 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  /* ── Improved Signature Styles ──────────────────── */
   sigDone: { gap: Spacing.sm },
+  sigPreviewWrap: {
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    backgroundColor: '#FFFFFF',
+    padding: Spacing.xs,
+  },
   sigPreview: { width: '100%', height: 120, backgroundColor: '#fff', borderRadius: Radius.sm },
-  padWrap: { height: 220, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, overflow: 'hidden' },
+  sigPadOuter: { gap: Spacing.xs },
+  sigInstruction: { textAlign: 'center', marginBottom: 4 },
+  padWrap: {
+    height: 280,
+    borderWidth: 1,
+    borderRadius: Radius.lg,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+  },
+  sigPrompt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xl,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: Radius.md,
+  },
+  /* ── Rating Section Styles ─────────────────────── */
+  ratingSection: {
+    padding: Spacing.lg,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    gap: Spacing.sm,
+  },
+  ratingSectionTitle: {
+    fontWeight: '600',
+  },
+  ratingHint: {
+    marginBottom: Spacing.xs,
+    fontStyle: 'italic',
+  },
+  feedbackInput: {
+    minHeight: 60,
+    textAlignVertical: 'top',
+  },
+  ratingCard: {
+    gap: Spacing.md,
+    marginTop: Spacing.sm,
+  },
+  ratingHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  ratingHeading: {
+    fontSize: 16,
+  },
+  ratePrompt: {
+    marginBottom: Spacing.xs,
+  },
+  feedbackBubble: {
+    padding: Spacing.md,
+    borderRadius: Radius.sm,
+    marginTop: Spacing.xs,
+  },
+  feedbackQuote: {
+    fontStyle: 'italic',
+  },
+  logRating: {
+    marginTop: Spacing.sm,
+    gap: 4,
+  },
+  logFeedback: {
+    fontStyle: 'italic',
+    marginTop: 2,
+  },
   sectionTitle: { marginTop: Spacing.lg },
 });

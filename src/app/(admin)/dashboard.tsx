@@ -73,18 +73,28 @@ export default function AdminDashboard() {
     });
   };
 
+  const handleRefresh = () => {
+    summary.reload();
+    requests.reload();
+    staff.reload();
+  };
+
+  const isRefreshing = summary.loading || requests.loading || staff.loading;
+
   return (
     <Screen
       title={`Hi, ${user?.name.split(' ')[0] ?? 'Admin'}`}
       subtitle="All properties · live operations"
       headerRight={<SignOutButton />}
+      refreshing={isRefreshing}
+      onRefresh={handleRefresh}
     >
       {summary.loading || !summary.data ? (
         <ActivityIndicator style={styles.loader} />
       ) : (
         <>
           <StatusDonut summary={summary.data} />
-          <StaffAttendanceCard staffList={staff.data} loading={staff.loading} />
+          <StaffAttendanceCard staffList={staff.data} loading={staff.loading} onRefresh={handleRefresh} />
         </>
       )}
 

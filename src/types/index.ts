@@ -157,6 +157,10 @@ export interface ServiceRequest {
   priority: RequestPriority;
   description: string;
   scheduledFor?: string;
+  /** Customer star rating (1–5) for the completed service. */
+  customerRating?: number;
+  /** Optional text feedback from the customer. */
+  customerFeedback?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -176,6 +180,10 @@ export interface WorkLog {
   photoUris: string[];
   /** Captured digital signature (data URI) closing out the task. */
   signatureUri?: string;
+  /** Customer star rating (1–5) captured during work-done signing. */
+  rating?: number;
+  /** Optional text feedback from the customer during signing. */
+  ratingFeedback?: string;
   startedAt?: string;
   completedAt?: string;
   createdAt: string;
@@ -189,4 +197,13 @@ export interface RequestSummary {
   inProgress: number;
   completed: number;
   cancelled: number;
+}
+
+export interface AttendanceLog {
+  id: string;
+  userId: string;
+  date: string;
+  status: 'present' | 'off_duty';
+  markedById?: string;
+  createdAt: string;
 }

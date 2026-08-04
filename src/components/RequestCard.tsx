@@ -7,6 +7,7 @@ import { getPropertyLabels } from '@/constants/property-labels';
 
 import { Card } from './Card';
 import { PriorityBadge, StatusBadge } from './Badge';
+import { StarRating } from './StarRating';
 import { Text } from './Text';
 
 interface RequestCardProps {
@@ -58,9 +59,21 @@ export function RequestCard({ request, onPress, showProperty }: RequestCardProps
           {technician ? `Tech: ${technician.name}` : 'Unassigned'}
         </Text>
       </View>
+
+      {/* Rating indicator for completed requests */}
+      {request.status === 'completed' && (
+        <View style={styles.ratingRow}>
+          {request.customerRating ? (
+            <StarRating value={request.customerRating} readonly compact />
+          ) : (
+            <Text variant="caption" style={styles.rateNow}>⭐ Rate now</Text>
+          )}
+        </View>
+      )}
     </Card>
   );
 }
+
 
 const styles = StyleSheet.create({
   row: {
@@ -73,5 +86,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: Spacing.xs,
+  },
+  ratingRow: {
+    marginTop: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rateNow: {
+    color: '#F5A623',
+    fontWeight: '600',
   },
 });

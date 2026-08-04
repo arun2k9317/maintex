@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
@@ -13,6 +13,8 @@ interface ScreenProps {
   /** Optional element rendered on the right of the header (e.g. a button). */
   headerRight?: ReactNode;
   scroll?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
   children: ReactNode;
 }
 
@@ -22,6 +24,8 @@ export function Screen({
   subtitle,
   headerRight,
   scroll = true,
+  refreshing = false,
+  onRefresh,
   children,
 }: ScreenProps) {
   const { colors } = useTheme();
@@ -56,6 +60,16 @@ export function Screen({
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={colors.tint}
+                colors={[colors.tint]}
+              />
+            ) : undefined
+          }
         >
           {body}
         </ScrollView>

@@ -7,6 +7,8 @@
     "remarks": "Both AC units serviced, filters cleaned and gas pressure verified. Cooling normal.",
     "photoUris": [],
     "signatureUri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "rating": 5,
+    "ratingFeedback": "Excellent service! The technician was very thorough and professional.",
     "startedAt": "2026-06-22T05:05:00.000Z",
     "completedAt": "2026-06-22T08:25:00.000Z",
     "createdAt": "2026-06-22T08:30:00.000Z"
@@ -29,6 +31,8 @@
     "remarks": "Basement and garbage room treated. Next due in three months.",
     "photoUris": [],
     "signatureUri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "rating": 4,
+    "ratingFeedback": "Good job, completed on time.",
     "startedAt": "2026-06-20T04:10:00.000Z",
     "completedAt": "2026-06-20T06:50:00.000Z",
     "createdAt": "2026-06-20T07:00:00.000Z"
@@ -51,6 +55,8 @@
     "remarks": "Routine AMC maintenance complete. Customer satisfied.",
     "photoUris": [],
     "signatureUri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "rating": 5,
+    "ratingFeedback": "",
     "startedAt": "2026-06-12T05:05:00.000Z",
     "completedAt": "2026-06-12T07:20:00.000Z",
     "createdAt": "2026-06-12T07:30:00.000Z"
