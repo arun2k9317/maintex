@@ -4,17 +4,16 @@
     "slug": "maintex",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/maintex_logo_nobg.png",
+    "icon": "./assets/images/m_icon_logo.png",
     "scheme": "maintex",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/maintex_logo_nobg.png"
+      "icon": "./assets/images/m_icon_logo.png"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/maintex_logo_nobg.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/m_icon_logo.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -35,7 +34,7 @@
         {
           "backgroundColor": "#0A0A0A",
           "android": {
-            "image": "./assets/images/maintex_logo_nobg.png",
+            "image": "./assets/images/m_icon_logo.png",
             "imageWidth": 200
           }
         }

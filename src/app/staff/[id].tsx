@@ -41,7 +41,7 @@ export default function StaffDetailScreen() {
   const attendanceAsync = useAsync(() => getStaffAttendanceLogs(id), [id]);
   const requestsAsync = useAsync(() => listRequests({ assignedTechnicianId: id }), [id]);
 
-  const staffMember = staffAsync.data;
+  const staffMember = staffAsync.data as any;
   const isAvailable = staffMember?.available ?? false;
 
   const handlePickAvatar = async () => {
@@ -142,7 +142,7 @@ export default function StaffDetailScreen() {
             ) : (
               <View style={[styles.avatar, { backgroundColor: colors.tint + '20', borderColor: colors.tint }]}>
                 <Text variant="heading" style={{ color: colors.tint, fontSize: 18 }}>
-                  {staffMember.name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()}
+                  {staffMember.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase()}
                 </Text>
               </View>
             )}
@@ -156,7 +156,7 @@ export default function StaffDetailScreen() {
               {staffMember.email}
             </Text>
             <View style={styles.skillsRow}>
-              {(staffMember.skills || []).map((skill) => (
+              {((staffMember?.skills as string[]) || []).map((skill: string) => (
                 <Badge key={skill} label={skill} tone="muted" />
               ))}
             </View>

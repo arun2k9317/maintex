@@ -286,7 +286,6 @@ export async function authenticate(
   email: string,
   password: string,
 ): Promise<User | null> {
-  console.log('[API Auth] Old-school authenticate called for email:', email);
   await ensureSeeded();
 
   const { data: profile, error } = await supabase
@@ -296,22 +295,15 @@ export async function authenticate(
     .eq('password', password)
     .single();
 
-  if (error) {
-    console.error('[API Auth] Custom table authentication failed:', error.message, error);
+  if (error || !profile) {
     return null;
   }
 
-  if (profile) {
-    const parsedUser = mapProfile(profile);
-    console.log('[API Auth] Authentication fully completed for:', parsedUser.name, 'with role:', parsedUser.role);
-    if (!cachedUsers.some((u) => u.id === parsedUser.id)) {
-      cachedUsers.push(parsedUser);
-    }
-    return parsedUser;
+  const parsedUser = mapProfile(profile);
+  if (!cachedUsers.some((u) => u.id === parsedUser.id)) {
+    cachedUsers.push(parsedUser);
   }
-
-  console.warn('[API Auth] No profile matching credentials found.');
-  return null;
+  return parsedUser;
 }
 
 export async function getUserById(id: string): Promise<User | undefined> {
@@ -563,9 +555,9 @@ export async function getStaffAttendanceLogs(userId: string): Promise<{
     .from('attendance_logs')
     .select('*')
     .eq('user_id', normId)
-    .order('created_at', { ascending: false });
+    .order('date', { ascending: false });
 
-  let logs: AttendanceLog[] = (data || []).map((row: any) => ({
+  const logs: AttendanceLog[] = (data || []).map((row: any) => ({
     id: fromUuid(row.id) || row.id,
     userId: fromUuid(row.user_id) || row.user_id,
     date: row.date || row.created_at?.split('T')[0] || new Date().toISOString().split('T')[0],
@@ -574,30 +566,6 @@ export async function getStaffAttendanceLogs(userId: string): Promise<{
     createdAt: row.created_at || nowIso(),
   }));
 
-  // If no logs found in DB yet, generate realistic past 30-day logs
-  if (logs.length === 0) {
-    const today = new Date();
-    const mockLogs: AttendanceLog[] = [];
-    let presentCount = 0;
-    
-    for (let i = 0; i < 30; i++) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      const dayOfWeek = d.getDay();
-      const dateStr = d.toISOString().split('T')[0];
-      const isPresent = i === 0 ? true : (dayOfWeek !== 0 && (i % 7 !== 3));
-      if (isPresent) presentCount++;
-      mockLogs.push({
-        id: `att-${d.getTime()}`,
-        userId,
-        date: dateStr,
-        status: isPresent ? 'present' : 'off_duty',
-        createdAt: d.toISOString(),
-      });
-    }
-    logs = mockLogs;
-  }
-
   const presentDays = logs.filter((l) => l.status === 'present').length;
   const totalDays = logs.length;
   const offDays = totalDays - presentDays;
@@ -605,6 +573,7 @@ export async function getStaffAttendanceLogs(userId: string): Promise<{
 
   return { logs, totalDays, presentDays, offDays, attendanceRate };
 }
+
 
 // ---------------------------------------------------------------------------
 // Service requests
