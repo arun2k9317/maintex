@@ -1,15 +1,17 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   StyleSheet,
   View,
   Image,
   Dimensions,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -102,7 +104,23 @@ export default function LoginScreen() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // ── Load saved credentials on mount ────────────────────────────────────────
+  useEffect(() => {
+    (async () => {
+      try {
+        const saved = await AsyncStorage.getItem('@maintex_remember');
+        if (saved) {
+          const { email: e, password: p } = JSON.parse(saved);
+          setEmail(e || '');
+          setPassword(p || '');
+          setRememberMe(true);
+        }
+      } catch {}
+    })();
+  }, []);
 
   // ── Entrance & Pulse Animations ───────────────────────────────────────────
   const logoScale = useRef(new Animated.Value(0)).current;
@@ -201,6 +219,16 @@ export default function LoginScreen() {
       setError('Invalid email or password. Please try again.');
       return;
     }
+
+    // Persist or clear saved credentials
+    try {
+      if (rememberMe) {
+        await AsyncStorage.setItem('@maintex_remember', JSON.stringify({ email, password }));
+      } else {
+        await AsyncStorage.removeItem('@maintex_remember');
+      }
+    } catch {}
+
     router.replace(HOME_ROUTE[user.role] as never);
   };
 
@@ -415,6 +443,28 @@ export default function LoginScreen() {
                   placeholderTextColor={inputPlaceholderColor}
                 />
 
+                {/* Remember Me Checkbox */}
+                <Pressable
+                  onPress={() => setRememberMe((v) => !v)}
+                  style={styles.rememberRow}
+                  hitSlop={8}
+                >
+                  <View
+                    style={[
+                      styles.checkbox,
+                      { borderColor: inputBorder },
+                      rememberMe && styles.checkboxChecked,
+                    ]}
+                  >
+                    {rememberMe && (
+                      <Text style={styles.checkmark}>✓</Text>
+                    )}
+                  </View>
+                  <Text variant="caption" style={{ color: fieldLabelColor }}>
+                    Remember me
+                  </Text>
+                </Pressable>
+
                 {error && (
                   <View style={styles.errorWrap}>
                     <Text variant="caption" style={styles.errorText}>
@@ -587,6 +637,31 @@ const styles = StyleSheet.create({
     color: '#E05252',
     textAlign: 'center',
     fontWeight: '500',
+  },
+
+  // Remember Me
+  rememberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: '#2979FF',
+    borderColor: '#2979FF',
+  },
+  checkmark: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 16,
   },
 
   // Footer divider

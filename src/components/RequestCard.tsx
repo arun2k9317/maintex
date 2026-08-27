@@ -4,6 +4,7 @@ import { Spacing } from '@/constants/theme';
 import { findProperty, findService, findUser } from '@/services/api';
 import type { ServiceRequest } from '@/types';
 import { getPropertyLabels } from '@/constants/property-labels';
+import { useAuth } from '@/context/AuthContext';
 
 import { Card } from './Card';
 import { PriorityBadge, StatusBadge } from './Badge';
@@ -19,10 +20,12 @@ interface RequestCardProps {
 
 /** Shared list row summarising a service request. */
 export function RequestCard({ request, onPress, showProperty }: RequestCardProps) {
+  const { user } = useAuth();
   const service = findService(request.serviceId);
   const technician = findUser(request.assignedTechnicianId);
   const property = findProperty(request.propertyId);
   const labels = getPropertyLabels(property?.propertyType ?? 'residential');
+  const isTechnician = user?.role === 'technician';
 
   const locationParts = [];
   if (request.propertyId) {
@@ -60,14 +63,14 @@ export function RequestCard({ request, onPress, showProperty }: RequestCardProps
         </Text>
       </View>
 
-      {/* Rating indicator for completed requests */}
+      {/* Rating indicator for completed requests – hide "Rate now" for technicians */}
       {request.status === 'completed' && (
         <View style={styles.ratingRow}>
           {request.customerRating ? (
             <StarRating value={request.customerRating} readonly compact />
-          ) : (
+          ) : !isTechnician ? (
             <Text variant="caption" style={styles.rateNow}>⭐ Rate now</Text>
-          )}
+          ) : null}
         </View>
       )}
     </Card>
