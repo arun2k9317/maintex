@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
+import Svg, { Circle, G } from 'react-native-svg';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -20,25 +21,13 @@ function useStatusColors() {
   };
 }
 
-/* ═══════════════════════════════════════════════════════════
-   StatusDonut — animated ring chart
-   ═══════════════════════════════════════════════════════════ */
-
 interface StatusDonutProps {
   summary: RequestSummary;
-  /** Outer diameter in points. */
   size?: number;
-  /** Ring thickness in points. */
   strokeWidth?: number;
 }
 
-/**
- * A donut chart built from layered semi-circle Views.
- *
- * The approach: we create one "segment" per status. Each segment is an
- * absolutely-positioned View whose `borderRadius` turns it into a half-ring,
- * then we rotate it into the correct position.
- */
+/** Donut chart with SVG strokes so every status segment matches the legend. */
 export function StatusDonut({
   summary,
   size = 160,
@@ -56,25 +45,24 @@ export function StatusDonut({
   ].filter((s) => s.value > 0);
 
   const total = summary.total || 1;
-  const half = size / 2;
-  const inner = size - strokeWidth * 2;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const center = size / 2;
 
-  // Build cumulative rotation angles.
-  let cumulative = 0;
+  let offsetAcc = 0;
   const arcs = segments.map((seg) => {
-    const angle = (seg.value / total) * 360;
-    const start = cumulative;
-    cumulative += angle;
-    return { ...seg, startAngle: start, sweepAngle: angle };
+    const length = (seg.value / total) * circumference;
+    const dashOffset = -offsetAcc;
+    offsetAcc += length;
+    return { ...seg, length, dashOffset };
   });
 
-  // Animation.
   const anim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     anim.setValue(0);
     Animated.timing(anim, {
       toValue: 1,
-      duration: 800,
+      duration: 600,
       useNativeDriver: true,
     }).start();
   }, [summary]);
@@ -84,47 +72,34 @@ export function StatusDonut({
       <Text variant="heading">Status Overview</Text>
 
       <View style={styles.donutRow}>
-        {/* ── Ring ──────────────────────────────────────── */}
-        <View style={[styles.ring, { width: size, height: size }]}>
-          {/* Background track */}
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                borderRadius: half,
-                borderWidth: strokeWidth,
-                borderColor: colors.surfaceElevated,
-              },
-            ]}
-          />
-
-          {/* Segments */}
-          {arcs.map((arc) => (
-            <DonutSegment
-              key={arc.key}
-              size={size}
+        <Animated.View style={[styles.ring, { width: size, height: size, opacity: anim }]}>
+          <Svg width={size} height={size}>
+            <Circle
+              cx={center}
+              cy={center}
+              r={radius}
+              stroke={colors.surfaceSecondary}
               strokeWidth={strokeWidth}
-              startAngle={arc.startAngle}
-              sweepAngle={arc.sweepAngle}
-              color={arc.color}
-              animValue={anim}
+              fill="none"
             />
-          ))}
+            <G rotation="-90" originX={center} originY={center}>
+              {arcs.map((arc) => (
+                <Circle
+                  key={arc.key}
+                  cx={center}
+                  cy={center}
+                  r={radius}
+                  stroke={arc.color}
+                  strokeWidth={strokeWidth}
+                  fill="none"
+                  strokeLinecap="butt"
+                  strokeDasharray={`${arc.length} ${Math.max(0, circumference - arc.length)}`}
+                  strokeDashoffset={arc.dashOffset}
+                />
+              ))}
+            </G>
+          </Svg>
 
-          {/* Centre circle to clip inner ring */}
-          <View
-            style={[
-              styles.ringCenter,
-              {
-                width: inner,
-                height: inner,
-                borderRadius: inner / 2,
-                backgroundColor: colors.surface,
-              },
-            ]}
-          />
-
-          {/* Centre label */}
           <View style={styles.ringLabel}>
             <Text variant="display" style={{ fontSize: 28, lineHeight: 32 }}>
               {summary.total}
@@ -133,9 +108,8 @@ export function StatusDonut({
               Total
             </Text>
           </View>
-        </View>
+        </Animated.View>
 
-        {/* ── Legend ────────────────────────────────────── */}
         <View style={styles.legend}>
           {arcs.map((arc) => (
             <View key={arc.key} style={styles.legendItem}>
@@ -154,103 +128,11 @@ export function StatusDonut({
   );
 }
 
-/* ── Donut segment (half-circle clipping technique) ──── */
-
-interface SegmentProps {
-  size: number;
-  strokeWidth: number;
-  startAngle: number;
-  sweepAngle: number;
-  color: string;
-  animValue: Animated.Value;
-}
-
-function DonutSegment({
-  size,
-  strokeWidth,
-  startAngle,
-  sweepAngle,
-  color,
-  animValue,
-}: SegmentProps) {
-  const half = size / 2;
-
-  // We render at most two halves (one per 180°).
-  const renderHalf = (rotation: number, clip: number) => {
-    const rotate = animValue.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['0deg', `${rotation}deg`],
-    });
-
-    return (
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          { overflow: 'hidden' },
-          clip <= 180 && {
-            // clip to left half
-            width: half,
-          },
-          clip > 180 && {
-            // clip to right half
-            left: half,
-            width: half,
-          },
-        ]}
-      >
-        <Animated.View
-          style={[
-            {
-              width: size,
-              height: size,
-              borderRadius: half,
-              borderWidth: strokeWidth,
-              borderColor: 'transparent',
-              position: 'absolute',
-              left: clip > 180 ? -half : 0,
-            },
-            clip <= 180 && {
-              borderTopColor: color,
-              borderRightColor: color,
-            },
-            clip > 180 && {
-              borderBottomColor: color,
-              borderLeftColor: color,
-            },
-            { transform: [{ rotate }] },
-          ]}
-        />
-      </View>
-    );
-  };
-
-  if (sweepAngle <= 180) {
-    // Single half.
-    return renderHalf(startAngle + sweepAngle - 90, 1);
-  }
-
-  // Two halves for arcs > 180°.
-  return (
-    <>
-      {renderHalf(startAngle + 180 - 90, 1)}
-      {renderHalf(startAngle + sweepAngle - 90, 270)}
-    </>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════
-   StatusProgressBar — stacked horizontal bar chart
-   ═══════════════════════════════════════════════════════════ */
-
 interface StatusProgressBarProps {
   summary: RequestSummary;
   style?: ViewStyle;
 }
 
-/**
- * Compact stacked bar showing the proportion of each status.
- * Good for embedding inside smaller card layouts.
- */
 export function StatusProgressBar({ summary, style }: StatusProgressBarProps) {
   const { colors } = useTheme();
   const statusColors = useStatusColors();
@@ -264,7 +146,6 @@ export function StatusProgressBar({ summary, style }: StatusProgressBarProps) {
     { key: 'cancelled', value: summary.cancelled, color: statusColors.cancelled, label: 'Cancelled' },
   ].filter((s) => s.value > 0);
 
-  // Animated width values.
   const anims = useRef(segments.map(() => new Animated.Value(0))).current;
   useEffect(() => {
     Animated.stagger(
@@ -283,13 +164,7 @@ export function StatusProgressBar({ summary, style }: StatusProgressBarProps) {
     <Card style={StyleSheet.flatten([styles.barCard, style])}>
       <Text variant="heading">Progress</Text>
 
-      {/* ── Stacked bar ─────────────────────────────── */}
-      <View
-        style={[
-          styles.barTrack,
-          { backgroundColor: colors.surfaceElevated },
-        ]}
-      >
+      <View style={[styles.barTrack, { backgroundColor: colors.surfaceSecondary }]}>
         {segments.map((seg, i) => (
           <Animated.View
             key={seg.key}
@@ -304,7 +179,6 @@ export function StatusProgressBar({ summary, style }: StatusProgressBarProps) {
         ))}
       </View>
 
-      {/* ── Inline legend ───────────────────────────── */}
       <View style={styles.barLegend}>
         {segments.map((seg) => (
           <View key={seg.key} style={styles.barLegendItem}>
@@ -322,12 +196,7 @@ export function StatusProgressBar({ summary, style }: StatusProgressBarProps) {
   );
 }
 
-/* ═══════════════════════════════════════════════════════════
-   Styles
-   ═══════════════════════════════════════════════════════════ */
-
 const styles = StyleSheet.create({
-  /* Donut */
   donutCard: { gap: Spacing.md },
   donutRow: {
     flexDirection: 'row',
@@ -337,9 +206,6 @@ const styles = StyleSheet.create({
   ring: {
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  ringCenter: {
-    position: 'absolute',
   },
   ringLabel: {
     position: 'absolute',
@@ -362,12 +228,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-
-  /* Progress bar */
   barCard: { gap: Spacing.md },
   barTrack: {
     height: 14,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.full,
     flexDirection: 'row',
     overflow: 'hidden',
   },
