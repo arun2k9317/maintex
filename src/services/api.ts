@@ -482,6 +482,47 @@ export async function listStaff(): Promise<TechnicianUser[]> {
   return merged as TechnicianUser[];
 }
 
+export interface NewStaffInput {
+  name: string;
+  email: string;
+  phone: string;
+  password?: string;
+  staffType: 'technician' | 'helper';
+  skills: string[];
+}
+
+export async function createStaff(input: NewStaffInput): Promise<TechnicianUser> {
+  const row = {
+    name: input.name.trim(),
+    email: input.email.trim().toLowerCase(),
+    phone: input.phone.trim(),
+    password: input.password?.trim() || 'maintex123',
+    role: 'technician',
+    staff_type: input.staffType,
+    skills: input.skills,
+    available: true,
+  };
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .insert(row)
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  const created = mapProfile(data) as TechnicianUser;
+  cachedUsers = [...cachedUsers.filter((u) => u.id !== created.id), created];
+  return created;
+}
+
+export async function deleteStaff(id: string): Promise<void> {
+  const normId = toUuid(id) || id;
+  const { error } = await supabase.from('profiles').delete().eq('id', normId);
+  if (error) throw error;
+  cachedUsers = cachedUsers.filter((u) => u.id !== id && u.id !== normId);
+}
+
 export async function listOccupants(propertyId?: string): Promise<User[]> {
   await ensureSeeded();
   let query = supabase.from('profiles').select('*').eq('role', 'resident');
