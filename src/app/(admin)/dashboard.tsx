@@ -16,7 +16,6 @@ import {
   Card,
 } from '@/components';
 import { Spacing, Radius } from '@/constants/theme';
-import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDateTimeDDMMYYYY } from '@/utils/date';
@@ -31,7 +30,6 @@ import {
 import { listDailyWorkUpdates } from '@/services/dailyWork';
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
   const { colors } = useTheme();
   const router = useRouter();
 
@@ -83,8 +81,8 @@ export default function AdminDashboard() {
 
   return (
     <Screen
-      title={`Hi, ${user?.name.split(' ')[0] ?? 'Admin'}`}
-      subtitle="All properties · live operations"
+      showBrand
+      title="Hi, Admin"
       headerRight={<SignOutButton />}
       refreshing={isRefreshing}
       onRefresh={handleRefresh}

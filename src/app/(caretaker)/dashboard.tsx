@@ -30,6 +30,7 @@ export default function CaretakerDashboard() {
 
   return (
     <Screen
+      showBrand
       title={property?.name ?? 'My property'}
       subtitle="Property operations overview"
       headerRight={<SignOutButton />}

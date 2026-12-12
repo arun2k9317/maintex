@@ -62,6 +62,7 @@ export default function TechnicianDashboard() {
 
   return (
     <Screen
+      showBrand
       title={`Hi, ${user?.name.split(' ')[0] ?? 'there'}`}
       subtitle="Your tasks for today"
       headerRight={<SignOutButton />}

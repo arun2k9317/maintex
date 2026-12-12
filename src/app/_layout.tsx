@@ -2,10 +2,11 @@ import type { Theme } from '@react-navigation/native';
 import { ThemeProvider } from '@react-navigation/native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { SystemChrome } from '@/components/SystemChrome';
 import { AuthProvider, HOME_ROUTE, useAuth } from '@/context/AuthContext';
 import { AppThemeProvider } from '@/context/ThemeContext';
 import { Fonts, navigationTheme } from '@/constants/theme';
@@ -46,6 +47,7 @@ function RootNavigator() {
 
   return (
     <ThemeProvider value={navTheme}>
+      <SystemChrome />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(admin)" />
@@ -59,16 +61,23 @@ function RootNavigator() {
   );
 }
 
+function ThemedAppShell({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+      <SafeAreaProvider>{children}</SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <AppThemeProvider>
-          <AuthProvider>
-            <RootNavigator />
-          </AuthProvider>
-        </AppThemeProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <AppThemeProvider>
+      <ThemedAppShell>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </ThemedAppShell>
+    </AppThemeProvider>
   );
 }

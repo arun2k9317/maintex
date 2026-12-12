@@ -2,14 +2,18 @@ import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+import { AppBrandMark } from './AppBrandMark';
+import { MaintexAmbience } from './MaintexAmbience';
 import { Text } from './Text';
 
 interface ScreenProps {
   title?: string;
   subtitle?: string;
+  /** Logo + wordmark row above the title (dashboard chrome). */
+  showBrand?: boolean;
   /** Optional element rendered on the right of the header (e.g. a button). */
   headerRight?: ReactNode;
   scroll?: boolean;
@@ -22,6 +26,7 @@ interface ScreenProps {
 export function Screen({
   title,
   subtitle,
+  showBrand = false,
   headerRight,
   scroll = true,
   refreshing = false,
@@ -29,6 +34,7 @@ export function Screen({
   children,
 }: ScreenProps) {
   const { colors } = useTheme();
+  const hasHeader = showBrand || title || subtitle || headerRight;
 
   const body = (
     <View style={styles.body}>{children}</View>
@@ -39,21 +45,45 @@ export function Screen({
       edges={['top', 'left', 'right']}
       style={[styles.safe, { backgroundColor: colors.background }]}
     >
-      {(title || headerRight) && (
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            {title && (
-              <Text variant="title" numberOfLines={1}>
-                {title}
-              </Text>
+      {hasHeader && (
+        <View
+          style={[
+            styles.header,
+            showBrand && [
+              styles.headerBranded,
+              { borderBottomColor: colors.divider },
+            ],
+          ]}
+        >
+          {showBrand && <MaintexAmbience style={styles.headerAmbience} />}
+
+          <View style={styles.headerContent}>
+            {showBrand && (
+              <View style={styles.brandRow}>
+                <AppBrandMark />
+                {headerRight ? (
+                  <View style={styles.brandActions}>{headerRight}</View>
+                ) : null}
+              </View>
             )}
-            {subtitle && (
-              <Text variant="caption" color="textSecondary">
-                {subtitle}
-              </Text>
+            {(title || subtitle || (!showBrand && headerRight)) && (
+              <View style={[styles.titleRow, showBrand && styles.titleRowBelowBrand]}>
+                <View style={styles.headerText}>
+                  {title && (
+                    <Text variant="title" numberOfLines={2}>
+                      {title}
+                    </Text>
+                  )}
+                  {subtitle && (
+                    <Text variant="caption" color="textSecondary">
+                      {subtitle}
+                    </Text>
+                  )}
+                </View>
+                {!showBrand && headerRight}
+              </View>
             )}
           </View>
-          {headerRight}
         </View>
       )}
       {scroll ? (
@@ -83,13 +113,42 @@ export function Screen({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  headerBranded: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginBottom: Spacing.xs,
+  },
+  headerAmbience: {
+    borderBottomLeftRadius: Radius.xl,
+    borderBottomRightRadius: Radius.xl,
+  },
+  headerContent: {
     gap: Spacing.md,
     paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.md,
     paddingBottom: Spacing.lg,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  titleRowBelowBrand: {
+    paddingTop: Spacing.xs,
+  },
+  brandActions: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    flexShrink: 0,
+    paddingTop: 2,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
   },
   headerText: { flex: 1, gap: 2 },
   scrollContent: {

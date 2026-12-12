@@ -5,6 +5,7 @@ import { Pressable, type PressableProps, type ViewStyle } from 'react-native';
 import type { ReactNode } from 'react';
 
 import { AdminMoreMenuModal, type AdminMoreMenuRoute } from '@/components/AdminMoreMenuModal';
+import { useTabBarStyle } from '@/hooks/use-tab-bar-style';
 import { useTheme } from '@/hooks/use-theme';
 
 const MORE_ROUTES = ['services', 'clients', 'communities'] as const;
@@ -42,6 +43,7 @@ function MoreTabBarButton({
 
 export default function AdminLayout() {
   const { colors } = useTheme();
+  const tabBarStyle = useTabBarStyle();
   const router = useRouter();
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -60,10 +62,7 @@ export default function AdminLayout() {
           headerShown: false,
           tabBarActiveTintColor: colors.tabActive,
           tabBarInactiveTintColor: colors.tabBarLabelInactive,
-          tabBarStyle: {
-            backgroundColor: colors.tabBar,
-            borderTopColor: colors.tabBarBorder,
-          },
+          tabBarStyle,
         }}
       >
         <Tabs.Screen

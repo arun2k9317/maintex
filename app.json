@@ -51,6 +51,12 @@
         {
           "cameraPermission": "Maintex needs camera access to capture post-work photos."
         }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
       ]
     ],
     "experiments": {

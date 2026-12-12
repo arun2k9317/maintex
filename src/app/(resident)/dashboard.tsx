@@ -52,6 +52,7 @@ export default function ResidentDashboard() {
 
   return (
     <Screen
+      showBrand
       title={`Hi, ${user?.name.split(' ')[0] ?? 'there'}`}
       subtitle={subtitle}
       headerRight={<SignOutButton />}

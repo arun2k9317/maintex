@@ -15,7 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { Button, Text, TextField, ThemeToggle } from '@/components';
+import { BrandSlogan, Button, Text, TextField, ThemeToggle } from '@/components';
 import { Radius, Spacing } from '@/constants/theme';
 import { HOME_ROUTE, useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/hooks/use-theme';
@@ -247,8 +247,6 @@ export default function LoginScreen() {
   const ringBgMiddle = colors.backgroundMuted;
 
   const appTitleColor = colors.text;
-  const taglineColor = colors.textSecondary;
-
   const cardBgWrapper = colors.surface;
   const cardGradient: [string, string] = [colors.surface, colors.surfaceElevated];
   const cardBorder = colors.border;
@@ -357,9 +355,12 @@ export default function LoginScreen() {
               <Text variant="heading" style={[styles.appName, { color: appTitleColor }]}>
                 maintex
               </Text>
-              <Text variant="caption" style={[styles.tagline, { color: taglineColor }]}>
-                Facility management, simplified.
-              </Text>
+              <BrandSlogan
+                variant="hero"
+                align="center"
+                style={styles.loginSlogan}
+                textStyle={styles.loginSloganText}
+              />
             </Animated.View>
           </View>
 
@@ -572,10 +573,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 2,
   },
-  tagline: {
-    marginTop: 4,
-    fontSize: 13,
-    letterSpacing: 0.5,
+  loginSlogan: {
+    marginTop: Spacing.sm,
+  },
+  loginSloganText: {
+    fontSize: 14,
+    letterSpacing: 1,
   },
 
   // Glassmorphism Card
