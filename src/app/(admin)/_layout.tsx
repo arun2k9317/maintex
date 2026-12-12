@@ -54,6 +54,15 @@ export default function AdminLayout() {
         }}
       />
       <Tabs.Screen
+        name="daily-work"
+        options={{
+          title: 'Daily Work',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="clipboard-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="reports"
         options={{
           title: 'Reports',

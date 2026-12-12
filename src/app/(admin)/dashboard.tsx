@@ -18,6 +18,7 @@ import { Spacing, Radius } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
+import { formatDateTimeDDMMYYYY } from '@/utils/date';
 import {
   getRequestSummary,
   listRequests,
@@ -64,13 +65,7 @@ export default function AdminDashboard() {
 
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return 'Not Scheduled';
-    const d = new Date(dateStr);
-    return d.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDateTimeDDMMYYYY(dateStr);
   };
 
   const handleRefresh = () => {

@@ -21,6 +21,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/hooks/use-theme';
 import { useAsync } from '@/hooks/use-async';
+import { formatDateDDMMYYYY, formatDateTimeDDMMYYYY } from '@/utils/date';
 import {
   addWorkLog,
   assignTechnician,
@@ -401,7 +402,7 @@ export default function RequestDetail() {
             </Text>
             {data.scheduledFor && (
               <Text variant="caption" color="textSecondary">
-                Scheduled: {new Date(data.scheduledFor).toLocaleString()}
+                Scheduled: {formatDateTimeDDMMYYYY(data.scheduledFor)}
               </Text>
             )}
           </Card>
@@ -495,7 +496,7 @@ export default function RequestDetail() {
               <View style={styles.row}>
                 <Badge label={log.status.replace('_', ' ')} tone="muted" />
                 <Text variant="caption" color="textSecondary">
-                  {new Date(log.createdAt).toLocaleDateString()}
+                  {formatDateDDMMYYYY(log.createdAt)}
                 </Text>
               </View>
               <Text variant="body" color="textSecondary">
