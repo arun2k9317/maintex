@@ -2,23 +2,21 @@ import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
 
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { RequestSummary } from '@/types';
 
 import { Card } from './Card';
 import { Text } from './Text';
 
-/* ── Colour mapping per status ──────────────────────────── */
-
 function useStatusColors() {
-  const { isDark } = useTheme();
+  const { colors } = useTheme();
   return {
-    pending: isDark ? Palette.sand400 : Palette.sand500,
-    assigned: isDark ? Palette.navy400 : Palette.navy600,
-    inProgress: isDark ? Palette.coral300 : Palette.coral500,
-    completed: isDark ? '#30D158' : '#34C759',
-    cancelled: isDark ? Palette.navy600 : Palette.navy300,
+    pending: colors.statusWarning,
+    assigned: colors.statusInfo,
+    inProgress: colors.accentSecondary,
+    completed: colors.statusSuccess,
+    cancelled: colors.textTertiary,
   };
 }
 

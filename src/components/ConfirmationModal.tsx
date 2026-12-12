@@ -51,7 +51,7 @@ export function ConfirmationModal({
     success: { color: colors.statusSuccess, defaultIcon: 'checkmark-circle' },
     danger: { color: colors.statusDanger, defaultIcon: 'close-circle' },
     warning: { color: colors.statusWarning, defaultIcon: 'alert-circle' },
-    info: { color: '#007AFF', defaultIcon: 'information-circle' },
+    info: { color: colors.statusInfo, defaultIcon: 'information-circle' },
     primary: { color: colors.tint, defaultIcon: 'help-circle' },
   };
 
@@ -67,7 +67,10 @@ export function ConfirmationModal({
       statusBarTranslucent
       onRequestClose={loading ? undefined : onCancel}
     >
-      <Pressable style={styles.overlay} onPress={loading ? undefined : onCancel}>
+      <Pressable
+        style={[styles.overlay, { backgroundColor: colors.overlay }]}
+        onPress={loading ? undefined : onCancel}
+      >
         <Pressable
           style={[
             styles.modalCard,
@@ -129,9 +132,9 @@ export function ConfirmationModal({
               ]}
             >
               {loading ? (
-                <ActivityIndicator color="#FFF" />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
-                <Text variant="label" style={{ color: '#FFF', fontWeight: '700' }}>
+                <Text variant="label" style={{ color: colors.onPrimary, fontWeight: '700' }}>
                   {confirmLabel}
                 </Text>
               )}
@@ -146,7 +149,7 @@ export function ConfirmationModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.xl,
@@ -154,12 +157,12 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 380,
-    borderRadius: Radius.lg,
+    borderRadius: Radius.xxl,
     padding: Spacing.xl,
     alignItems: 'center',
     borderWidth: 1,
     gap: Spacing.sm,
-    shadowColor: '#000',
+    shadowColor: '#302744',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
@@ -185,7 +188,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     paddingVertical: 4,
     paddingHorizontal: Spacing.md,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.full,
   },
   message: {
     textAlign: 'center',

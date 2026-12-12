@@ -253,10 +253,8 @@ export default function AdminStaff() {
         <EmptyState title="No staff yet" message="Tap Add Worker above to add technicians or helpers." />
       ) : (
         staff.data.map((member) => (
-          <Card
-            key={member.id}
-            onPress={() => router.push(`/staff/${member.id}` as never)}
-          >
+          <Card key={member.id}>
+            <Pressable onPress={() => router.push(`/staff/${member.id}` as never)}>
             <View style={styles.row}>
               <View style={styles.flex}>
                 <Text variant="heading">{member.name}</Text>
@@ -283,16 +281,23 @@ export default function AdminStaff() {
                 <Badge key={skill} label={skill} tone="muted" />
               ))}
             </View>
+            <Text variant="caption" color="textSecondary" style={{ marginTop: Spacing.xs }}>
+              {activeJobsFor(member.id)} active job(s) · Tap card to view attendance
+            </Text>
+            </Pressable>
             <View style={styles.footerRow}>
-              <Text variant="caption" color="textSecondary" style={styles.flex}>
-                {activeJobsFor(member.id)} active job(s) · Tap to view attendance
-              </Text>
+              <Button
+                label="Attendance"
+                size="sm"
+                variant="ghost"
+                onPress={() => router.push(`/staff/${member.id}` as never)}
+              />
               <Pressable
                 onPress={() => handleRemoveWorker(member)}
-                hitSlop={8}
+                hitSlop={12}
                 style={styles.removeBtn}
               >
-                <Ionicons name="trash-outline" size={16} color={colors.statusDanger} />
+                <Ionicons name="trash-outline" size={18} color={colors.statusDanger} />
                 <Text variant="caption" style={{ color: colors.statusDanger }}>
                   Remove
                 </Text>

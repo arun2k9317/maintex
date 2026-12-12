@@ -15,7 +15,7 @@ interface StatCardProps {
 export function StatCard({ label, value, hint }: StatCardProps) {
   return (
     <Card style={styles.card}>
-      <Text variant="caption" color="textSecondary">
+      <Text variant="metadata" color="textSecondary">
         {label.toUpperCase()}
       </Text>
       <Text variant="display">{value}</Text>

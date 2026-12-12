@@ -271,12 +271,12 @@ export default function StaffDetailScreen() {
                 <Ionicons
                   name="calendar-outline"
                   size={16}
-                  color={viewMode === 'calendar' ? '#FFF' : colors.textSecondary}
+                  color={viewMode === 'calendar' ? colors.onPrimary : colors.textSecondary}
                 />
                 <Text
                   variant="label"
                   style={{
-                    color: viewMode === 'calendar' ? '#FFF' : colors.textSecondary,
+                    color: viewMode === 'calendar' ? colors.onPrimary : colors.textSecondary,
                     fontSize: 13,
                   }}
                 >
@@ -294,12 +294,12 @@ export default function StaffDetailScreen() {
                 <Ionicons
                   name="list-outline"
                   size={16}
-                  color={viewMode === 'list' ? '#FFF' : colors.textSecondary}
+                  color={viewMode === 'list' ? colors.onPrimary : colors.textSecondary}
                 />
                 <Text
                   variant="label"
                   style={{
-                    color: viewMode === 'list' ? '#FFF' : colors.textSecondary,
+                    color: viewMode === 'list' ? colors.onPrimary : colors.textSecondary,
                     fontSize: 13,
                   }}
                 >

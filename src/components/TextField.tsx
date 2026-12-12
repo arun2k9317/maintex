@@ -12,6 +12,7 @@ interface TextFieldProps extends TextInputProps {
   label?: string;
   labelStyle?: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
+  error?: string;
   inputBgColor?: string;
   inputBorderColor?: string;
   inputTextColor?: string;
@@ -22,21 +23,29 @@ export function TextField({
   style,
   labelStyle,
   containerStyle,
+  error,
   inputBgColor,
   inputBorderColor,
   inputTextColor,
   placeholderTextColor,
   secureTextEntry,
+  editable = true,
   ...rest
 }: TextFieldProps) {
   const { colors } = useTheme();
   const [showPassword, setShowPassword] = useState(false);
+  const [focused, setFocused] = useState(false);
   const isPassword = secureTextEntry === true;
+  const isDisabled = editable === false;
 
-  const bg = inputBgColor || colors.surface;
-  const border = inputBorderColor || colors.border;
-  const textColor = inputTextColor || colors.text;
-  const placeholderColor = placeholderTextColor || colors.textSecondary;
+  const bg = isDisabled ? colors.disabled : inputBgColor || colors.inputBackground;
+  const border = error
+    ? colors.statusDanger
+    : focused
+      ? colors.primary
+      : inputBorderColor || colors.inputBorder;
+  const textColor = isDisabled ? colors.disabledForeground : inputTextColor || colors.text;
+  const placeholderColor = placeholderTextColor || colors.placeholder;
 
   return (
     <View style={[styles.wrap, containerStyle]}>
@@ -49,6 +58,15 @@ export function TextField({
         <TextInput
           placeholderTextColor={placeholderColor}
           secureTextEntry={isPassword && !showPassword}
+          editable={editable}
+          onFocus={(e) => {
+            setFocused(true);
+            rest.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            rest.onBlur?.(e);
+          }}
           style={[
             styles.input,
             isPassword && styles.inputWithToggle,
@@ -75,6 +93,11 @@ export function TextField({
           </Pressable>
         )}
       </View>
+      {error ? (
+        <Text variant="caption" color="statusDanger">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -91,7 +114,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
-    fontSize: FontSize.md,
+    fontSize: FontSize.body,
+    minHeight: 48,
   },
   inputWithToggle: {
     borderTopRightRadius: 0,
@@ -104,6 +128,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

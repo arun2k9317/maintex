@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/hooks/use-theme';
 import { updateStaffAvailability } from '@/services/api';
@@ -80,7 +80,7 @@ export function StaffAttendanceCard({ staffList = [], loading, onRefresh }: Staf
           style={[
             styles.rateBadge,
             {
-              backgroundColor: attendanceRate > 70 ? colors.statusSuccess + '20' : colors.statusWarning + '20',
+              backgroundColor: attendanceRate > 70 ? colors.statusSuccessBg : colors.statusWarningBg,
               borderColor: attendanceRate > 70 ? colors.statusSuccess : colors.statusWarning,
             },
           ]}

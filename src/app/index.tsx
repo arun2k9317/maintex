@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { Button, Text, TextField, ThemeToggle } from '@/components';
-import { Palette, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { HOME_ROUTE, useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -232,49 +232,39 @@ export default function LoginScreen() {
     router.replace(HOME_ROUTE[user.role] as never);
   };
 
-  // Dynamic theme values for background & elements
-  const bgGradient: [string, string, string] = isDark
-    ? [Palette.navy950, '#231C44', '#100C26']
-    : ['#F7F6FB', '#EEEDF5', '#FBF0E2'];
+  const bgGradient: [string, string, string] = [
+    colors.background,
+    colors.backgroundMuted,
+    isDark ? colors.surface : colors.accentMuted,
+  ];
 
-  const ambientGlow1: [string, string] = isDark
-    ? ['rgba(41, 121, 255, 0.22)', 'rgba(41, 121, 255, 0)']
-    : ['rgba(41, 121, 255, 0.12)', 'rgba(41, 121, 255, 0)'];
+  const ambientGlow1: [string, string] = [`${colors.primary}22`, `${colors.primary}00`];
+  const ambientGlow2: [string, string] = [`${colors.accent}33`, `${colors.accent}00`];
 
-  const ambientGlow2: [string, string] = isDark
-    ? ['rgba(240, 195, 142, 0.18)', 'rgba(240, 195, 142, 0)']
-    : ['rgba(240, 195, 142, 0.35)', 'rgba(240, 195, 142, 0)'];
+  const ringBorderOuter = colors.border;
+  const ringBgOuter = colors.surfaceSecondary;
+  const ringBorderMiddle = colors.borderStrong;
+  const ringBgMiddle = colors.backgroundMuted;
 
-  const ambientGlow3: [string, string] = isDark
-    ? ['rgba(120, 90, 255, 0.20)', 'rgba(120, 90, 255, 0)']
-    : ['rgba(160, 130, 255, 0.15)', 'rgba(160, 130, 255, 0)'];
+  const appTitleColor = colors.text;
+  const taglineColor = colors.textSecondary;
 
-  const ringBorderOuter = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(49, 44, 81, 0.12)';
-  const ringBgOuter = isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(49, 44, 81, 0.03)';
-  const ringBorderMiddle = isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(49, 44, 81, 0.18)';
-  const ringBgMiddle = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(49, 44, 81, 0.05)';
+  const cardBgWrapper = colors.surface;
+  const cardGradient: [string, string] = [colors.surface, colors.surfaceElevated];
+  const cardBorder = colors.border;
+  const cardShadowColor = colors.text;
+  const cardShadowOpacity = isDark ? 0.2 : 0.06;
 
-  const appTitleColor = isDark ? Palette.white : Palette.navy900;
-  const taglineColor = isDark ? 'rgba(255, 255, 255, 0.65)' : Palette.navy600;
+  const signInLabelColor = colors.textSecondary;
+  const fieldLabelColor = colors.text;
 
-  const cardBgWrapper = isDark ? 'rgba(32, 26, 68, 0.65)' : '#FFFFFF';
-  const cardGradient: [string, string] = isDark
-    ? ['rgba(255, 255, 255, 0.12)', 'rgba(255, 255, 255, 0.03)']
-    : ['#FFFFFF', '#F9F8FD'];
-  const cardBorder = isDark ? 'rgba(255, 255, 255, 0.20)' : Palette.navy200;
-  const cardShadowColor = isDark ? '#000000' : Palette.navy900;
-  const cardShadowOpacity = isDark ? 0.35 : 0.08;
+  const inputBg = colors.inputBackground;
+  const inputBorder = colors.inputBorder;
+  const inputTextColor = colors.text;
+  const inputPlaceholderColor = colors.placeholder;
 
-  const signInLabelColor = isDark ? 'rgba(255, 255, 255, 0.60)' : Palette.navy600;
-  const fieldLabelColor = isDark ? 'rgba(255, 255, 255, 0.85)' : Palette.navy900;
-
-  const inputBg = isDark ? 'rgba(255, 255, 255, 0.07)' : Palette.navy50;
-  const inputBorder = isDark ? 'rgba(255, 255, 255, 0.18)' : Palette.navy200;
-  const inputTextColor = isDark ? '#FFFFFF' : Palette.navy900;
-  const inputPlaceholderColor = isDark ? 'rgba(255, 255, 255, 0.40)' : Palette.navy400;
-
-  const footerTextColor = isDark ? 'rgba(255, 255, 255, 0.35)' : Palette.navy500;
-  const dividerColor = isDark ? 'rgba(255, 255, 255, 0.12)' : Palette.navy200;
+  const footerTextColor = colors.textSecondary;
+  const dividerColor = colors.divider;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -300,14 +290,6 @@ export default function LoginScreen() {
         left={SCREEN_W - 130}
         duration={6500}
       />
-      <AmbientGlow
-        size={250}
-        colors={ambientGlow3}
-        top={SCREEN_H - 240}
-        left={SCREEN_W - 160}
-        duration={7000}
-      />
-
       <View style={styles.themeToggleWrap}>
         <ThemeToggle />
       </View>
@@ -358,7 +340,7 @@ export default function LoginScreen() {
                 ]}
               >
                 <LinearGradient
-                  colors={['#FFFFFF', '#F2F6FF']}
+                  colors={[colors.surface, colors.accentMuted]}
                   style={styles.logoCircleGradient}
                 >
                   <Image
@@ -453,11 +435,14 @@ export default function LoginScreen() {
                     style={[
                       styles.checkbox,
                       { borderColor: inputBorder },
-                      rememberMe && styles.checkboxChecked,
+                      rememberMe && {
+                        backgroundColor: colors.primary,
+                        borderColor: colors.primary,
+                      },
                     ]}
                   >
                     {rememberMe && (
-                      <Text style={styles.checkmark}>✓</Text>
+                      <Text style={[styles.checkmark, { color: colors.onPrimary }]}>✓</Text>
                     )}
                   </View>
                   <Text variant="caption" style={{ color: fieldLabelColor }}>
@@ -466,8 +451,16 @@ export default function LoginScreen() {
                 </Pressable>
 
                 {error && (
-                  <View style={styles.errorWrap}>
-                    <Text variant="caption" style={styles.errorText}>
+                  <View
+                    style={[
+                      styles.errorWrap,
+                      {
+                        backgroundColor: colors.statusDangerBg,
+                        borderColor: colors.statusDanger,
+                      },
+                    ]}
+                  >
+                    <Text variant="caption" style={{ color: colors.statusDanger, textAlign: 'center' }}>
                       {error}
                     </Text>
                   </View>
@@ -553,7 +546,7 @@ const styles = StyleSheet.create({
     height: LOGO_SIZE,
     borderRadius: LOGO_SIZE / 2,
     overflow: 'hidden',
-    shadowColor: '#2979FF',
+    shadowColor: '#493B68',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
     shadowRadius: 16,
@@ -626,17 +619,10 @@ const styles = StyleSheet.create({
 
   // Error
   errorWrap: {
-    backgroundColor: 'rgba(235, 87, 87, 0.15)',
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderWidth: 1,
-    borderColor: 'rgba(235, 87, 87, 0.35)',
-  },
-  errorText: {
-    color: '#E05252',
-    textAlign: 'center',
-    fontWeight: '500',
   },
 
   // Remember Me
@@ -653,12 +639,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: {
-    backgroundColor: '#2979FF',
-    borderColor: '#2979FF',
-  },
   checkmark: {
-    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
     lineHeight: 16,

@@ -15,3 +15,4 @@ export { ThemeToggle } from './ThemeToggle';
 export { AmcTracker } from './AmcTracker';
 export { StarRating } from './StarRating';
 export { ConfirmationModal } from './ConfirmationModal';
+export { DailyWorkOverviewCard } from './DailyWorkOverviewCard';

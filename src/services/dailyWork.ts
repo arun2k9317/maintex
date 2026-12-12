@@ -110,6 +110,9 @@ export async function markDailyWorkCompleted(id: string): Promise<void> {
 }
 
 export async function deleteDailyWorkUpdate(id: string): Promise<void> {
-  const { error } = await supabase.from(TABLE).delete().eq('id', id);
+  const { data, error } = await supabase.from(TABLE).delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error('Record was not found or could not be deleted.');
+  }
 }

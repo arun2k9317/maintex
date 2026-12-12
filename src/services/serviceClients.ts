@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { randomUUID } from '@/utils/uuid';
 
 export const SERVICE_CLIENT_TYPES = [
   { value: 'individual', label: 'Individual / Home' },
@@ -78,7 +79,7 @@ export async function listServiceClients(): Promise<ServiceClient[]> {
 }
 
 export async function createServiceClient(input: ServiceClientInput): Promise<ServiceClient> {
-  const row = { ...toRow(input), created_at: new Date().toISOString() };
+  const row = { id: randomUUID(), ...toRow(input), created_at: new Date().toISOString() };
   const { data, error } = await supabase.from(TABLE).insert(row).select().single();
   if (error) throw error;
   return mapRow(data);
@@ -103,8 +104,11 @@ export async function updateServiceClient(
 }
 
 export async function deleteServiceClient(id: string): Promise<void> {
-  const { error } = await supabase.from(TABLE).delete().eq('id', id);
+  const { data, error } = await supabase.from(TABLE).delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error('Client was not found or could not be deleted.');
+  }
 }
 
 /** Display string for pickers and lists */

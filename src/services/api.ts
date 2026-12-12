@@ -3,6 +3,7 @@
  */
 
 import { supabase } from './supabase';
+import { randomUUID } from '@/utils/uuid';
 import * as ImageManipulator from 'expo-image-manipulator';
 import communitiesDataRaw from '@/data/communities.json';
 import serviceRequestsDataRaw from '@/data/serviceRequests.json';
@@ -468,16 +469,16 @@ export async function listStaff(): Promise<TechnicianUser[]> {
   await ensureSeeded();
   const { data } = await supabase.from('profiles').select('*').eq('role', 'technician');
   const dbStaff = (data || []).map(mapProfile);
-  
-  const mockStaff = usersData.filter((u): u is TechnicianUser => u.role === 'technician');
-  const merged = [...dbStaff];
-  for (const ms of mockStaff) {
-    if (!merged.some((s) => s.email.toLowerCase() === ms.email.toLowerCase())) {
+
+  // Use live database staff when any exist; only fall back to demo JSON when DB is empty.
+  let merged = [...dbStaff];
+  if (dbStaff.length === 0) {
+    const mockStaff = usersData.filter((u): u is TechnicianUser => u.role === 'technician');
+    for (const ms of mockStaff) {
       merged.push({ ...ms, id: toUuid(ms.id) as string });
     }
   }
 
-  // Update cachedUsers
   cachedUsers = [...cachedUsers.filter((u) => u.role !== 'technician'), ...merged];
   return merged as TechnicianUser[];
 }
@@ -493,6 +494,7 @@ export interface NewStaffInput {
 
 export async function createStaff(input: NewStaffInput): Promise<TechnicianUser> {
   const row = {
+    id: randomUUID(),
     name: input.name.trim(),
     email: input.email.trim().toLowerCase(),
     phone: input.phone.trim(),
@@ -518,8 +520,19 @@ export async function createStaff(input: NewStaffInput): Promise<TechnicianUser>
 
 export async function deleteStaff(id: string): Promise<void> {
   const normId = toUuid(id) || id;
-  const { error } = await supabase.from('profiles').delete().eq('id', normId);
-  if (error) throw error;
+  const { data, error } = await supabase.from('profiles').delete().eq('id', normId).select('id');
+  if (error) {
+    const msg = error.message || '';
+    if (msg.includes('foreign key') || error.code === '23503') {
+      throw new Error(
+        'This worker is linked to jobs or attendance records and cannot be deleted yet. Mark them off-duty instead.',
+      );
+    }
+    throw error;
+  }
+  if (!data || data.length === 0) {
+    throw new Error('Worker was not found in the database (demo-only accounts cannot be removed).');
+  }
   cachedUsers = cachedUsers.filter((u) => u.id !== id && u.id !== normId);
 }
 

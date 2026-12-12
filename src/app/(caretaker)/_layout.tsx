@@ -10,7 +10,7 @@ export default function CaretakerLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.tabActive,
-        tabBarInactiveTintColor: colors.tabInactive,
+        tabBarInactiveTintColor: colors.tabBarLabelInactive,
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopColor: colors.tabBarBorder,

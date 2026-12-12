@@ -2,22 +2,25 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { cardElevation, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 interface CardProps {
   children: ReactNode;
   onPress?: () => void;
   style?: ViewStyle;
+  /** Deep plum featured card (light) / elevated plum (dark) */
+  featured?: boolean;
 }
 
 /** Bordered surface used as the building block for list rows and panels. */
-export function Card({ children, onPress, style }: CardProps) {
-  const { colors } = useTheme();
+export function Card({ children, onPress, style, featured }: CardProps) {
+  const { colors, scheme } = useTheme();
   const base: ViewStyle = {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+    backgroundColor: featured ? (scheme === 'dark' ? colors.surfaceElevated : colors.primary) : colors.surface,
+    borderColor: featured ? (scheme === 'dark' ? colors.border : colors.primary) : colors.border,
   };
+  const elevation = scheme === 'light' && !featured ? cardElevation(scheme) : undefined;
 
   if (onPress) {
     return (
@@ -26,7 +29,8 @@ export function Card({ children, onPress, style }: CardProps) {
         style={({ pressed }) => [
           styles.card,
           base,
-          pressed && { backgroundColor: colors.surfaceElevated },
+          elevation,
+          pressed && { backgroundColor: featured ? colors.primaryPressed : colors.surfaceSecondary },
           style,
         ]}
       >
@@ -35,7 +39,7 @@ export function Card({ children, onPress, style }: CardProps) {
     );
   }
 
-  return <View style={[styles.card, base, style]}>{children}</View>;
+  return <View style={[styles.card, base, elevation, style]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({

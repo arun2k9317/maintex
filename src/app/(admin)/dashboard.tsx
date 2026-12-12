@@ -10,6 +10,7 @@ import {
   SignOutButton,
   StatusDonut,
   StaffAttendanceCard,
+  DailyWorkOverviewCard,
   Text,
   Badge,
   Card,
@@ -27,6 +28,7 @@ import {
   findProperty,
   findUser,
 } from '@/services/api';
+import { listDailyWorkUpdates } from '@/services/dailyWork';
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -36,6 +38,7 @@ export default function AdminDashboard() {
   const summary = useAsync(() => getRequestSummary(), []);
   const requests = useAsync(() => listRequests(), []);
   const staff = useAsync(() => listStaff(), []);
+  const dailyWork = useAsync(() => listDailyWorkUpdates(), []);
 
   const [activeTab, setActiveTab] = useState<'pending' | 'planner'>('pending');
 
@@ -58,7 +61,7 @@ export default function AdminDashboard() {
   const plannerSections = [
     { title: 'Plumbing AMC Checks', icon: 'water-outline', color: colors.tint, list: plumbingPlanner },
     { title: 'Electrical AMC Checks', icon: 'flash-outline', color: colors.statusWarning, list: electricalPlanner },
-    { title: 'HVAC / AC AMC Checks', icon: 'snow-outline', color: '#007AFF', list: hvacPlanner },
+    { title: 'HVAC / AC AMC Checks', icon: 'snow-outline', color: colors.statusInfo, list: hvacPlanner },
     { title: 'Deep Cleaning AMC', icon: 'brush-outline', color: colors.statusSuccess, list: cleaningPlanner },
     { title: 'Pest Control AMC', icon: 'bug-outline', color: colors.statusDanger, list: pestPlanner },
   ].filter((sec) => sec.list.length > 0);
@@ -72,9 +75,11 @@ export default function AdminDashboard() {
     summary.reload();
     requests.reload();
     staff.reload();
+    dailyWork.reload();
   };
 
-  const isRefreshing = summary.loading || requests.loading || staff.loading;
+  const isRefreshing =
+    summary.loading || requests.loading || staff.loading || dailyWork.loading;
 
   return (
     <Screen
@@ -89,6 +94,12 @@ export default function AdminDashboard() {
       ) : (
         <>
           <StatusDonut summary={summary.data} />
+          <DailyWorkOverviewCard
+            updates={dailyWork.data}
+            loading={dailyWork.loading && !dailyWork.data}
+            onViewAll={() => router.push('/(admin)/daily-work' as never)}
+            onViewReports={() => router.push('/(admin)/reports' as never)}
+          />
           <StaffAttendanceCard staffList={staff.data} loading={staff.loading} onRefresh={handleRefresh} />
         </>
       )}

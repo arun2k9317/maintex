@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { findProperty, findService, findUser } from '@/services/api';
 import type { ServiceRequest } from '@/types';
 import { getPropertyLabels } from '@/constants/property-labels';
@@ -21,6 +22,7 @@ interface RequestCardProps {
 /** Shared list row summarising a service request. */
 export function RequestCard({ request, onPress, showProperty }: RequestCardProps) {
   const { user } = useAuth();
+  const { colors } = useTheme();
   const service = findService(request.serviceId);
   const technician = findUser(request.assignedTechnicianId);
   const property = findProperty(request.propertyId);
@@ -69,7 +71,9 @@ export function RequestCard({ request, onPress, showProperty }: RequestCardProps
           {request.customerRating ? (
             <StarRating value={request.customerRating} readonly compact />
           ) : !isTechnician ? (
-            <Text variant="caption" style={styles.rateNow}>⭐ Rate now</Text>
+            <Text variant="caption" style={{ color: colors.statusWarning, fontWeight: '600' }}>
+              ⭐ Rate now
+            </Text>
           ) : null}
         </View>
       )}
@@ -94,9 +98,5 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  rateNow: {
-    color: '#F5A623',
-    fontWeight: '600',
   },
 });

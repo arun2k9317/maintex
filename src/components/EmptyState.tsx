@@ -12,7 +12,7 @@ interface EmptyStateProps {
 export function EmptyState({ title, message }: EmptyStateProps) {
   return (
     <View style={styles.wrap}>
-      <Text variant="heading" color="textSecondary">
+      <Text variant="heading" color="text">
         {title}
       </Text>
       {message && (

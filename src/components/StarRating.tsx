@@ -7,23 +7,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { Text } from './Text';
 
 interface StarRatingProps {
-  /** Current rating value (1–5). 0 means no rating selected. */
   value: number;
-  /** Callback when a star is tapped. Omit for read-only mode. */
   onChange?: (rating: number) => void;
-  /** Icon size in pixels. */
   size?: number;
-  /** If true, stars are non-interactive (display only). */
   readonly?: boolean;
-  /** Optional label displayed above the stars. */
   label?: string;
-  /** If true, renders in a compact inline style. */
   compact?: boolean;
 }
 
 const STAR_COUNT = 5;
-const FILLED_COLOR = '#F5A623';
-const EMPTY_COLOR = '#C8C7CC';
 
 export function StarRating({
   value,
@@ -37,7 +29,6 @@ export function StarRating({
 
   const handlePress = (star: number) => {
     if (readonly || !onChange) return;
-    // Tap same star again to deselect
     onChange(star === value ? 0 : star);
   };
 
@@ -67,7 +58,7 @@ export function StarRating({
               <Ionicons
                 name={filled ? 'star' : 'star-outline'}
                 size={compact ? 14 : size}
-                color={filled ? FILLED_COLOR : EMPTY_COLOR}
+                color={filled ? colors.statusWarning : colors.placeholder}
               />
             </Pressable>
           );

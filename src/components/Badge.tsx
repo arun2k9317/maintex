@@ -6,42 +6,62 @@ import type { RequestPriority, RequestStatus } from '@/types';
 
 import { Text } from './Text';
 
-type Tone = 'solid' | 'muted' | 'outline' | 'accent' | 'coral';
+type Tone = 'solid' | 'muted' | 'outline' | 'accent' | 'coral' | 'success' | 'warning' | 'danger' | 'info';
 
 interface BadgeProps {
   label: string;
   tone?: Tone;
 }
 
-/** Small pill label. Supports accent & coral tones for a colourful UI. */
+/** Small pill label with Royal Plum semantic tones. */
 export function Badge({ label, tone = 'muted' }: BadgeProps) {
   const { colors } = useTheme();
 
   const styleByTone = {
     solid: {
-      bg: colors.accent,
-      border: colors.accent,
-      text: colors.accentText,
+      bg: colors.primary,
+      border: colors.primary,
+      text: colors.onPrimary,
     },
     muted: {
-      bg: colors.surfaceElevated,
+      bg: colors.surfaceSecondary,
       border: colors.border,
-      text: colors.textSecondary,
+      text: colors.text,
     },
     outline: {
       bg: 'transparent',
       border: colors.borderStrong,
-      text: colors.textSecondary,
+      text: colors.text,
     },
     accent: {
       bg: colors.accentMuted,
       border: colors.accent,
-      text: colors.accent,
+      text: colors.accentMutedText,
     },
     coral: {
       bg: colors.accentSecondaryMuted,
       border: colors.accentSecondary,
-      text: colors.accentSecondary,
+      text: colors.text,
+    },
+    success: {
+      bg: colors.statusSuccessBg,
+      border: colors.statusSuccess,
+      text: colors.statusSuccess,
+    },
+    warning: {
+      bg: colors.statusWarningBg,
+      border: colors.statusWarning,
+      text: colors.statusWarning,
+    },
+    danger: {
+      bg: colors.statusDangerBg,
+      border: colors.statusDanger,
+      text: colors.statusDanger,
+    },
+    info: {
+      bg: colors.statusInfoBg,
+      border: colors.statusInfo,
+      text: colors.statusInfo,
     },
   }[tone];
 
@@ -55,10 +75,7 @@ export function Badge({ label, tone = 'muted' }: BadgeProps) {
         },
       ]}
     >
-      <Text
-        variant="caption"
-        style={{ color: styleByTone.text }}
-      >
+      <Text variant="caption" style={{ color: styleByTone.text, fontWeight: '500' }}>
         {label}
       </Text>
     </View>
@@ -67,10 +84,10 @@ export function Badge({ label, tone = 'muted' }: BadgeProps) {
 
 const STATUS_TONE: Record<RequestStatus, Tone> = {
   pending: 'outline',
-  assigned: 'accent',
-  in_progress: 'coral',
-  completed: 'solid',
-  cancelled: 'outline',
+  assigned: 'info',
+  in_progress: 'warning',
+  completed: 'success',
+  cancelled: 'muted',
 };
 
 export function StatusBadge({ status }: { status: RequestStatus }) {
@@ -78,7 +95,7 @@ export function StatusBadge({ status }: { status: RequestStatus }) {
 }
 
 export function PriorityBadge({ priority }: { priority: RequestPriority }) {
-  const tone: Tone = priority === 'high' ? 'coral' : priority === 'medium' ? 'accent' : 'outline';
+  const tone: Tone = priority === 'high' ? 'danger' : priority === 'medium' ? 'warning' : 'outline';
   return <Badge label={PriorityLabels[priority]} tone={tone} />;
 }
 
@@ -86,7 +103,7 @@ const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
     borderWidth: 1,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.sm,
     paddingVertical: Spacing.xs / 2,
     paddingHorizontal: Spacing.sm,
   },

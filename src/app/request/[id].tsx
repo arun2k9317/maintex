@@ -275,7 +275,12 @@ export default function RequestDetail() {
             </Text>
             {signature ? (
               <View style={styles.sigDone}>
-                <View style={[styles.sigPreviewWrap, { borderColor: colors.border }]}>
+                <View
+                  style={[
+                    styles.sigPreviewWrap,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
+                >
                   <Image source={{ uri: signature }} style={styles.sigPreview} resizeMode="contain" />
                 </View>
                 <Button label="Redo signature" size="sm" variant="ghost" onPress={() => setSignature(undefined)} />
@@ -285,7 +290,12 @@ export default function RequestDetail() {
                 <Text variant="caption" color="textSecondary" style={styles.sigInstruction}>
                   Please sign below with your finger
                 </Text>
-                <View style={[styles.padWrap, { borderColor: colors.border }]}>
+                <View
+                  style={[
+                    styles.padWrap,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
+                >
                   <SignatureScreen
                     ref={padRef}
                     onOK={(sig) => {
@@ -296,11 +306,11 @@ export default function RequestDetail() {
                     descriptionText=""
                     clearText="Clear"
                     confirmText="Done"
-                    penColor="#312C51"
+                    penColor={colors.text}
                     dotSize={3}
                     minWidth={2}
                     maxWidth={4}
-                    backgroundColor="#FFFFFF"
+                    backgroundColor={colors.surface}
                     webStyle={`
                       .m-signature-pad {
                         box-shadow: none;
@@ -328,12 +338,12 @@ export default function RequestDetail() {
                         cursor: pointer;
                       }
                       .m-signature-pad--footer .button.clear {
-                        background-color: #F1AA9B;
-                        color: #312C51;
+                        background-color: ${colors.accentSecondary};
+                        color: ${colors.accentText};
                       }
                       .m-signature-pad--footer .button.save {
-                        background-color: #F0C38E;
-                        color: #312C51;
+                        background-color: ${colors.accent};
+                        color: ${colors.accentText};
                       }
                       body, html {
                         margin: 0;
@@ -414,7 +424,7 @@ export default function RequestDetail() {
             {hasExistingRating || ratingSubmitted ? (
               <>
                 <View style={styles.ratingHeaderRow}>
-                  <Ionicons name="star" size={20} color="#F5A623" />
+                  <Ionicons name="star" size={20} color={colors.statusWarning} />
                   <Text variant="heading" style={styles.ratingHeading}>Service Rating</Text>
                 </View>
                 <StarRating
@@ -436,7 +446,7 @@ export default function RequestDetail() {
             ) : isRaisedByUser ? (
               <>
                 <View style={styles.ratingHeaderRow}>
-                  <Ionicons name="star-outline" size={20} color="#F5A623" />
+                  <Ionicons name="star-outline" size={20} color={colors.statusWarning} />
                   <Text variant="heading" style={styles.ratingHeading}>Rate this service</Text>
                 </View>
                 <Text variant="caption" color="textSecondary" style={styles.ratePrompt}>
@@ -566,10 +576,9 @@ const styles = StyleSheet.create({
   sigPreviewWrap: {
     borderWidth: 1,
     borderRadius: Radius.md,
-    backgroundColor: '#FFFFFF',
     padding: Spacing.xs,
   },
-  sigPreview: { width: '100%', height: 120, backgroundColor: '#fff', borderRadius: Radius.sm },
+  sigPreview: { width: '100%', height: 120, borderRadius: Radius.sm },
   sigPadOuter: { gap: Spacing.xs },
   sigInstruction: { textAlign: 'center', marginBottom: 4 },
   padWrap: {
@@ -577,7 +586,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.lg,
     overflow: 'hidden',
-    backgroundColor: '#FFFFFF',
   },
   sigPrompt: {
     flexDirection: 'row',
