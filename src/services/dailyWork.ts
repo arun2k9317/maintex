@@ -18,6 +18,7 @@ export interface DailyWorkUpdate {
   id: string;
   workDate: string; // YYYY-MM-DD
   workType: string;
+  clientId?: string | null;
   clientName: string;
   clientPhone?: string;
   location: string;
@@ -33,6 +34,7 @@ export interface DailyWorkUpdate {
 export interface DailyWorkInput {
   workDate: string;
   workType: string;
+  clientId?: string | null;
   clientName: string;
   clientPhone?: string;
   location: string;
@@ -50,6 +52,7 @@ const mapRow = (r: any): DailyWorkUpdate => ({
   id: r.id,
   workDate: r.work_date,
   workType: r.work_type,
+  clientId: r.client_id ?? null,
   clientName: r.client_name,
   clientPhone: r.client_phone ?? undefined,
   location: r.location,
@@ -65,6 +68,7 @@ const mapRow = (r: any): DailyWorkUpdate => ({
 const toRow = (input: DailyWorkInput) => ({
   work_date: input.workDate,
   work_type: input.workType,
+  client_id: input.clientId || null,
   client_name: input.clientName.trim(),
   client_phone: input.clientPhone?.trim() || null,
   location: input.location.trim(),

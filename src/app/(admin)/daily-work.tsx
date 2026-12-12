@@ -8,6 +8,14 @@ import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { listStaff } from '@/services/api';
 import {
+  SERVICE_CLIENT_TYPES,
+  ServiceClient,
+  ServiceClientType,
+  clientTypeLabel,
+  createServiceClient,
+  listServiceClients,
+} from '@/services/serviceClients';
+import {
   DAILY_WORK_TYPES,
   DailyWorkInput,
   DailyWorkStatus,
@@ -32,9 +40,14 @@ const parseAmount = (s: string): number => {
 const formatCurrency = (n: number) =>
   `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
+type ClientMode = 'existing' | 'new';
+
 interface FormState {
   workDate: string; // DD-MM-YYYY
   workType: string;
+  clientMode: ClientMode;
+  selectedClientId: string | null;
+  newClientType: ServiceClientType;
   clientName: string;
   clientPhone: string;
   location: string;
@@ -49,6 +62,9 @@ interface FormState {
 const emptyForm = (): FormState => ({
   workDate: todayDDMMYYYY(),
   workType: DAILY_WORK_TYPES[0],
+  clientMode: 'existing',
+  selectedClientId: null,
+  newClientType: 'individual',
   clientName: '',
   clientPhone: '',
   location: '',
@@ -65,7 +81,10 @@ type FormErrors = Partial<Record<keyof FormState, string>>;
 const validate = (f: FormState): FormErrors => {
   const e: FormErrors = {};
   if (!ddmmyyyyToIso(f.workDate)) e.workDate = 'Use DD-MM-YYYY (e.g. 12-12-2026)';
-  if (f.clientName.trim().length < 2) e.clientName = 'Client name is required';
+  if (f.clientMode === 'existing' && !f.selectedClientId && f.clientName.trim().length < 2) {
+    e.clientName = 'Select a client or switch to Add new client';
+  }
+  if (f.clientMode === 'new' && f.clientName.trim().length < 2) e.clientName = 'Client name is required';
   if (f.location.trim().length < 2) e.location = 'Location is required';
   if (f.attendedStaff.length === 0) e.attendedStaff = 'Select at least one staff member';
   const worker = parseAmount(f.amountWorker);
@@ -89,8 +108,11 @@ export default function DailyWorkScreen() {
   const { colors } = useTheme();
   const list = useAsync(() => listDailyWorkUpdates(), []);
   const staff = useAsync(() => listStaff(), []);
+  const serviceClients = useAsync(() => listServiceClients(), []);
 
   const [showForm, setShowForm] = useState(false);
+  const [clientSearch, setClientSearch] = useState('');
+  const [savingNewClient, setSavingNewClient] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
@@ -101,6 +123,52 @@ export default function DailyWorkScreen() {
 
   const items: DailyWorkUpdate[] = list.data ?? [];
   const staffList = staff.data ?? [];
+  const clientList = serviceClients.data ?? [];
+
+  const filteredClients = useMemo(() => {
+    const q = clientSearch.trim().toLowerCase();
+    if (!q) return clientList;
+    return clientList.filter((c) => {
+      const hay = `${c.name} ${c.location} ${c.phone ?? ''} ${clientTypeLabel(c.clientType)}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [clientList, clientSearch]);
+
+  const selectClient = (c: ServiceClient) => {
+    setForm((prev) => ({
+      ...prev,
+      clientMode: 'existing',
+      selectedClientId: c.id,
+      clientName: c.name,
+      clientPhone: c.phone ?? '',
+      location: c.location,
+    }));
+    if (errors.clientName) setErrors((prev) => ({ ...prev, clientName: undefined }));
+  };
+
+  const handleSaveNewClientOnly = async () => {
+    if (form.clientName.trim().length < 2 || form.location.trim().length < 2) {
+      Alert.alert('Required fields', 'Enter client name and location before saving.');
+      return;
+    }
+    setSavingNewClient(true);
+    try {
+      const created = await createServiceClient({
+        clientType: form.newClientType,
+        name: form.clientName,
+        phone: form.clientPhone,
+        location: form.location,
+      });
+      serviceClients.reload();
+      selectClient(created);
+      setForm((prev) => ({ ...prev, clientMode: 'existing' }));
+      Alert.alert('Client saved', `${created.name} is ready to use for this work entry.`);
+    } catch (err: any) {
+      Alert.alert('Could not save client', err?.message ?? 'Ensure service_clients table exists in Supabase.');
+    } finally {
+      setSavingNewClient(false);
+    }
+  };
 
   const metrics = useMemo(() => {
     const completed = items.filter((i) => i.workStatus === 'completed').length;
@@ -152,9 +220,28 @@ export default function DailyWorkScreen() {
     const isoWorkDate = ddmmyyyyToIso(form.workDate)!;
     const isoNextDay = form.workStatus === 'ongoing' ? ddmmyyyyToIso(form.nextScheduledDay) : null;
 
+    let clientId = form.selectedClientId;
+    if (form.clientMode === 'new' && !clientId) {
+      try {
+        const created = await createServiceClient({
+          clientType: form.newClientType,
+          name: form.clientName,
+          phone: form.clientPhone,
+          location: form.location,
+        });
+        clientId = created.id;
+        serviceClients.reload();
+      } catch (err: any) {
+        Alert.alert('Could not create client', err?.message ?? 'Save the client first or check the database.');
+        setSaving(false);
+        return;
+      }
+    }
+
     const input: DailyWorkInput = {
       workDate: isoWorkDate,
       workType: form.workType,
+      clientId,
       clientName: form.clientName,
       clientPhone: form.clientPhone,
       location: form.location,
@@ -218,6 +305,7 @@ export default function DailyWorkScreen() {
   const handleRefresh = () => {
     list.reload();
     staff.reload();
+    serviceClients.reload();
   };
 
   const statusColor = (s: DailyWorkStatus) => (s === 'completed' ? colors.statusSuccess : colors.statusWarning);
@@ -299,10 +387,101 @@ export default function DailyWorkScreen() {
             })}
           </View>
 
+          <Text variant="label" color="textSecondary" style={styles.fieldLabel}>Client</Text>
+          <View style={styles.chipRow}>
+            <Pressable
+              onPress={() => setField('clientMode', 'existing')}
+              style={chipStyle(form.clientMode === 'existing')}
+            >
+              <Text variant="caption" style={chipText(form.clientMode === 'existing')}>Select existing</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setForm((prev) => ({
+                  ...prev,
+                  clientMode: 'new',
+                  selectedClientId: null,
+                }));
+              }}
+              style={chipStyle(form.clientMode === 'new')}
+            >
+              <Text variant="caption" style={chipText(form.clientMode === 'new')}>Add new client</Text>
+            </Pressable>
+          </View>
+
+          {form.clientMode === 'existing' ? (
+            <>
+              <TextField
+                placeholder="Search saved clients..."
+                value={clientSearch}
+                onChangeText={setClientSearch}
+              />
+              {serviceClients.loading ? (
+                <ActivityIndicator size="small" />
+              ) : filteredClients.length === 0 ? (
+                <Text variant="caption" color="textSecondary">
+                  No saved clients yet. Use Add new client or add from the Clients tab.
+                </Text>
+              ) : (
+                <View style={styles.clientPickList}>
+                  {filteredClients.slice(0, 8).map((c) => {
+                    const selected = form.selectedClientId === c.id;
+                    return (
+                      <Pressable
+                        key={c.id}
+                        onPress={() => selectClient(c)}
+                        style={[
+                          styles.clientPickRow,
+                          {
+                            borderColor: selected ? colors.accent : colors.border,
+                            backgroundColor: selected ? colors.surfaceElevated : colors.surface,
+                          },
+                        ]}
+                      >
+                        <Text variant="caption" style={{ fontWeight: selected ? '700' : '500' }}>{c.name}</Text>
+                        <Text variant="caption" color="textSecondary">
+                          {clientTypeLabel(c.clientType)} · {c.location}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              <Text variant="label" color="textSecondary" style={styles.fieldLabel}>Client type</Text>
+              <View style={styles.chipRow}>
+                {SERVICE_CLIENT_TYPES.map((t) => {
+                  const active = form.newClientType === t.value;
+                  return (
+                    <Pressable
+                      key={t.value}
+                      onPress={() => setField('newClientType', t.value)}
+                      style={chipStyle(active)}
+                    >
+                      <Text variant="caption" style={chipText(active)}>{t.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Button
+                label="Save client to directory"
+                size="sm"
+                variant="secondary"
+                onPress={handleSaveNewClientOnly}
+                loading={savingNewClient}
+              />
+            </>
+          )}
+
           <TextField
-            label="Client Name / Society"
+            label="Client / property name"
             value={form.clientName}
-            onChangeText={(v) => setField('clientName', v)}
+            onChangeText={(v) => {
+              setForm((prev) => ({ ...prev, clientName: v, selectedClientId: null }));
+              if (errors.clientName) setErrors((prev) => ({ ...prev, clientName: undefined }));
+            }}
             placeholder="e.g. Skyline Oasis Apartments"
           />
           {errors.clientName && <Text variant="caption" style={{ color: colors.statusDanger }}>{errors.clientName}</Text>}
@@ -624,4 +803,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
   },
   deleteBtn: { padding: Spacing.xs },
+  clientPickList: { gap: Spacing.xs, marginBottom: Spacing.xs },
+  clientPickRow: {
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    padding: Spacing.sm,
+    gap: 2,
+  },
 });
