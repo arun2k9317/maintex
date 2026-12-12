@@ -48,6 +48,21 @@ export function getPeriodBounds(
   return { start: isoDateOnly(start), end: isoDateOnly(end) };
 }
 
+const MONTH_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
 const MONTH_NAMES = [
   'January',
   'February',
@@ -201,4 +216,100 @@ export function breakdownByWorker(updates: DailyWorkUpdate[]): WorkerBreakdownRo
   }
 
   return [...map.values()].sort((a, b) => b.jobs - a.jobs || b.workerTotal - a.workerTotal);
+}
+
+export interface MonthMetricBucket {
+  key: string;
+  label: string;
+  completedJobs: number;
+  revenue: number;
+}
+
+/** Last N calendar months (oldest → newest), anchored on `ref`. */
+export function buildLastMonthKeys(monthCount: number, ref = new Date()): { key: string; label: string }[] {
+  const out: { key: string; label: string }[] = [];
+  for (let i = monthCount - 1; i >= 0; i--) {
+    const d = new Date(ref.getFullYear(), ref.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    out.push({ key, label: MONTH_SHORT[d.getMonth()] });
+  }
+  return out;
+}
+
+export function aggregateMonthlyMetrics(
+  updates: DailyWorkUpdate[],
+  monthCount = 6,
+  ref = new Date(),
+): MonthMetricBucket[] {
+  const months = buildLastMonthKeys(monthCount, ref);
+  const map = new Map(
+    months.map((m) => [m.key, { completedJobs: 0, revenue: 0 } satisfies Omit<MonthMetricBucket, 'key' | 'label'>]),
+  );
+
+  for (const u of updates) {
+    const key = u.workDate.slice(0, 7);
+    const bucket = map.get(key);
+    if (!bucket) continue;
+    if (u.workStatus === 'completed') bucket.completedJobs += 1;
+    bucket.revenue += u.amountForCompany;
+  }
+
+  return months.map((m) => ({
+    key: m.key,
+    label: m.label,
+    completedJobs: map.get(m.key)!.completedJobs,
+    revenue: map.get(m.key)!.revenue,
+  }));
+}
+
+export interface WorkTypeBreakdownRow {
+  workType: string;
+  jobs: number;
+  completed: number;
+  revenue: number;
+  share: number;
+}
+
+/** Work-type mix for recent months (default: last 6). */
+export function breakdownByWorkType(
+  updates: DailyWorkUpdate[],
+  monthCount = 6,
+  ref = new Date(),
+): WorkTypeBreakdownRow[] {
+  const keys = new Set(buildLastMonthKeys(monthCount, ref).map((m) => m.key));
+  const filtered = updates.filter((u) => keys.has(u.workDate.slice(0, 7)));
+  const map = new Map<string, WorkTypeBreakdownRow>();
+  let totalJobs = 0;
+
+  for (const u of filtered) {
+    const workType = u.workType?.trim() || 'Other';
+    const row =
+      map.get(workType) ??
+      ({
+        workType,
+        jobs: 0,
+        completed: 0,
+        revenue: 0,
+        share: 0,
+      } satisfies WorkTypeBreakdownRow);
+
+    row.jobs += 1;
+    totalJobs += 1;
+    if (u.workStatus === 'completed') row.completed += 1;
+    row.revenue += u.amountForCompany;
+    map.set(workType, row);
+  }
+
+  const rows = [...map.values()].sort((a, b) => b.jobs - a.jobs || b.revenue - a.revenue);
+  for (const row of rows) {
+    row.share = totalJobs > 0 ? row.jobs / totalJobs : 0;
+  }
+  return rows;
+}
+
+export function formatCompactInr(amount: number): string {
+  const n = Math.round(amount || 0);
+  if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
+  if (n >= 1000) return `₹${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k`;
+  return `₹${n.toLocaleString('en-IN')}`;
 }

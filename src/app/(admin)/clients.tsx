@@ -14,6 +14,7 @@ import {
   createServiceClient,
   deleteServiceClient,
   listServiceClients,
+  updateServiceClient,
 } from '@/services/serviceClients';
 
 export default function AdminClients() {
@@ -21,6 +22,7 @@ export default function AdminClients() {
   const clients = useAsync(() => listServiceClients(), []);
 
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -33,6 +35,7 @@ export default function AdminClients() {
   const [notes, setNotes] = useState('');
 
   const resetForm = () => {
+    setEditingId(null);
     setClientType('individual');
     setName('');
     setContactPerson('');
@@ -40,6 +43,28 @@ export default function AdminClients() {
     setEmail('');
     setLocation('');
     setNotes('');
+  };
+
+  const openAddForm = () => {
+    resetForm();
+    setShowForm(true);
+  };
+
+  const openEditForm = (client: ServiceClient) => {
+    setEditingId(client.id);
+    setClientType(client.clientType);
+    setName(client.name);
+    setContactPerson(client.contactPerson ?? '');
+    setPhone(client.phone ?? '');
+    setEmail(client.email ?? '');
+    setLocation(client.location);
+    setNotes(client.notes ?? '');
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    resetForm();
   };
 
   const chipStyle = (active: boolean) => [
@@ -64,7 +89,7 @@ export default function AdminClients() {
     });
   }, [clients.data, search]);
 
-  const handleAdd = async () => {
+  const handleSave = async () => {
     if (name.trim().length < 2) {
       Alert.alert('Name required', 'Enter the client or property name.');
       return;
@@ -76,7 +101,7 @@ export default function AdminClients() {
 
     setSaving(true);
     try {
-      await createServiceClient({
+      const payload = {
         clientType,
         name,
         contactPerson,
@@ -84,13 +109,21 @@ export default function AdminClients() {
         email,
         location,
         notes,
-      });
-      resetForm();
-      setShowForm(false);
+      };
+      if (editingId) {
+        await updateServiceClient(editingId, payload);
+        Alert.alert('Client updated', `${name.trim()} has been saved.`);
+      } else {
+        await createServiceClient(payload);
+        Alert.alert('Client added', `${name.trim()} is now in your client directory.`);
+      }
+      closeForm();
       clients.reload();
-      Alert.alert('Client added', `${name.trim()} is now in your client directory.`);
     } catch (err: any) {
-      Alert.alert('Could not add client', err?.message ?? 'Database error. Run service_clients SQL if the table is missing.');
+      Alert.alert(
+        editingId ? 'Could not update client' : 'Could not add client',
+        err?.message ?? 'Database error. Run service_clients SQL if the table is missing.',
+      );
     } finally {
       setSaving(false);
     }
@@ -125,13 +158,15 @@ export default function AdminClients() {
           label={showForm ? 'Close' : 'Add Client'}
           size="sm"
           variant={showForm ? 'secondary' : 'primary'}
-          onPress={() => setShowForm((v) => !v)}
+          onPress={() => (showForm ? closeForm() : openAddForm())}
         />
       }
     >
       {showForm && (
         <Card style={styles.formCard}>
-          <Text variant="heading" style={styles.formTitle}>New Client</Text>
+          <Text variant="heading" style={styles.formTitle}>
+            {editingId ? 'Edit Client' : 'New Client'}
+          </Text>
 
           <Text variant="label" color="textSecondary">Client type</Text>
           <View style={styles.chipRow}>
@@ -160,7 +195,12 @@ export default function AdminClients() {
             style={styles.multiline}
           />
 
-          <Button label="Save Client" onPress={handleAdd} loading={saving} fullWidth />
+          <Button
+            label={editingId ? 'Save Changes' : 'Save Client'}
+            onPress={handleSave}
+            loading={saving}
+            fullWidth
+          />
         </Card>
       )}
 
@@ -188,9 +228,14 @@ export default function AdminClients() {
                 <Text variant="heading">{c.name}</Text>
                 <Badge label={clientTypeLabel(c.clientType)} tone="muted" />
               </View>
-              <Pressable onPress={() => handleRemove(c)} hitSlop={8} style={styles.removeBtn}>
-                <Ionicons name="trash-outline" size={18} color={colors.statusDanger} />
-              </Pressable>
+              <View style={styles.cardActions}>
+                <Pressable onPress={() => openEditForm(c)} hitSlop={8} style={styles.iconBtn}>
+                  <Ionicons name="create-outline" size={18} color={colors.accent} />
+                </Pressable>
+                <Pressable onPress={() => handleRemove(c)} hitSlop={8} style={styles.iconBtn}>
+                  <Ionicons name="trash-outline" size={18} color={colors.statusDanger} />
+                </Pressable>
+              </View>
             </View>
             <View style={styles.metaRow}>
               <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
@@ -230,5 +275,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   notes: { marginTop: 2 },
-  removeBtn: { padding: Spacing.xs },
+  cardActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  iconBtn: { padding: Spacing.xs },
 });

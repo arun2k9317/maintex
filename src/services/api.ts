@@ -4,15 +4,14 @@
 
 import { supabase } from './supabase';
 import { randomUUID } from '@/utils/uuid';
+import { File } from 'expo-file-system';
 import * as ImageManipulator from 'expo-image-manipulator';
 import communitiesDataRaw from '@/data/communities.json';
-import serviceRequestsDataRaw from '@/data/serviceRequests.json';
 import servicesDataRaw from '@/data/services.json';
 import usersDataRaw from '@/data/users.json';
 import workLogsDataRaw from '@/data/workLogs.json';
 
 const communitiesData = communitiesDataRaw as any[];
-const serviceRequestsData = serviceRequestsDataRaw as any[];
 const servicesData = servicesDataRaw as any[];
 const usersData = usersDataRaw as any[];
 const workLogsData = workLogsDataRaw as any[];
@@ -385,6 +384,46 @@ export async function createProperty(
   return created;
 }
 
+export async function updateProperty(
+  id: string,
+  input: Partial<Omit<Property, 'id' | 'createdAt'>>,
+): Promise<Property> {
+  const row: Record<string, unknown> = {};
+  if (input.name !== undefined) row.name = input.name;
+  if (input.propertyType !== undefined) row.property_type = input.propertyType;
+  if (input.amcPlan !== undefined) row.amc_plan = input.amcPlan;
+  if (input.address !== undefined) row.address = input.address;
+  if (input.city !== undefined) row.city = input.city;
+  if (input.totalUnits !== undefined) row.total_units = input.totalUnits;
+  if (input.caretakerId !== undefined) row.caretaker_id = toUuid(input.caretakerId);
+  if (input.amcServiceIds !== undefined) row.amc_service_ids = input.amcServiceIds;
+  if (input.amcContract !== undefined) row.amc_contract = input.amcContract;
+
+  const { data, error } = await supabase
+    .from('properties')
+    .update(row)
+    .eq('id', toUuid(id))
+    .select()
+    .single();
+  if (error) throw error;
+  const updated = mapProperty(data);
+  cachedProperties = cachedProperties.map((p) => (p.id === updated.id ? updated : p));
+  return updated;
+}
+
+export async function deleteProperty(id: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('properties')
+    .delete()
+    .eq('id', toUuid(id))
+    .select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error('Property was not found or could not be deleted.');
+  }
+  cachedProperties = cachedProperties.filter((p) => p.id !== id);
+}
+
 export async function assignCaretaker(
   propertyId: string,
   caretakerId: string | null,
@@ -516,6 +555,37 @@ export async function createStaff(input: NewStaffInput): Promise<TechnicianUser>
   const created = mapProfile(data) as TechnicianUser;
   cachedUsers = [...cachedUsers.filter((u) => u.id !== created.id), created];
   return created;
+}
+
+export interface UpdateStaffInput {
+  name?: string;
+  email?: string;
+  phone?: string;
+  staffType?: 'technician' | 'helper';
+  skills?: string[];
+}
+
+export async function updateStaff(id: string, input: UpdateStaffInput): Promise<TechnicianUser> {
+  const normId = toUuid(id) || id;
+  const row: Record<string, unknown> = {};
+  if (input.name !== undefined) row.name = input.name.trim();
+  if (input.email !== undefined) row.email = input.email.trim().toLowerCase();
+  if (input.phone !== undefined) row.phone = input.phone.trim();
+  if (input.staffType !== undefined) row.staff_type = input.staffType;
+  if (input.skills !== undefined) row.skills = input.skills;
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .update(row)
+    .eq('id', normId)
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  const updated = mapProfile(data) as TechnicianUser;
+  cachedUsers = cachedUsers.map((u) => (u.id === id || u.id === normId ? updated : u));
+  return updated;
 }
 
 export async function deleteStaff(id: string): Promise<void> {
@@ -651,47 +721,7 @@ export async function listRequests(
   if (filter.status) query = query.eq('status', filter.status);
 
   const { data } = await query.order('created_at', { ascending: false });
-  const dbRequests = (data || []).map(mapRequest);
-
-  // Hybrid merge: if database is clean, load pre-seeded mock requests
-  if (dbRequests.length === 0 && !filter.raisedById && !filter.assignedTechnicianId && !filter.status) {
-    const mockReqs = serviceRequestsData.map((r: any) => ({
-      id: toUuid(r.id) as string,
-      ticketNo: r.ticketNo,
-      serviceId: r.serviceId,
-      propertyId: toUuid(r.propertyId) as string,
-      unitNumber: r.unitNumber,
-      address: r.address,
-      raisedById: toUuid(r.raisedById) as string,
-      raisedByRole: r.raisedByRole as any,
-      assignedTechnicianId: toUuid(r.assignedTechnicianId) as string,
-      status: r.status as any,
-      priority: r.priority as any,
-      description: r.description,
-      scheduledFor: r.scheduledFor,
-      createdAt: r.createdAt,
-      updatedAt: r.updatedAt,
-    }));
-    await supabase.from('service_requests').insert(mockReqs.map((r) => ({
-      id: r.id,
-      ticket_no: r.ticketNo,
-      service_id: r.serviceId,
-      property_id: r.propertyId,
-      unit_number: r.unitNumber,
-      address: r.address,
-      raised_by_id: r.raisedById,
-      raised_by_role: r.raisedByRole,
-      assigned_technician_id: r.assignedTechnicianId,
-      status: r.status,
-      priority: r.priority,
-      description: r.description,
-      scheduled_for: r.scheduledFor,
-    })));
-    const { data: reloaded } = await query;
-    return (reloaded || []).map(mapRequest);
-  }
-
-  return dbRequests;
+  return (data || []).map(mapRequest);
 }
 
 export async function getRequestById(
@@ -766,77 +796,91 @@ export async function updateRequestStatus(
 // Storage Upload Logic
 // ---------------------------------------------------------------------------
 
+/** Hermes-safe base64 → ArrayBuffer (no atob). */
+function base64ToArrayBuffer(base64Data: string): ArrayBuffer {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const lookup = new Uint8Array(256);
+  for (let i = 0; i < chars.length; i++) {
+    lookup[chars.charCodeAt(i)] = i;
+  }
+  let bufferLength = base64Data.length * 0.75;
+  const len = base64Data.length;
+  if (base64Data[len - 1] === '=') {
+    bufferLength--;
+    if (base64Data[len - 2] === '=') {
+      bufferLength--;
+    }
+  }
+  const bytes = new Uint8Array(bufferLength);
+  let p = 0;
+  for (let i = 0; i < len; i += 4) {
+    const encoded1 = lookup[base64Data.charCodeAt(i)];
+    const encoded2 = lookup[base64Data.charCodeAt(i + 1)];
+    const encoded3 = lookup[base64Data.charCodeAt(i + 2)];
+    const encoded4 = lookup[base64Data.charCodeAt(i + 3)];
+
+    const bytesval = (encoded1 << 18) | (encoded2 << 12) | (encoded3 << 6) | encoded4;
+    bytes[p++] = (bytesval >> 16) & 255;
+    if (p < bufferLength) {
+      bytes[p++] = (bytesval >> 8) & 255;
+      if (p < bufferLength) {
+        bytes[p++] = bytesval & 255;
+      }
+    }
+  }
+  return bytes.buffer;
+}
+
+async function localUriToArrayBuffer(fileUri: string): Promise<ArrayBuffer> {
+  try {
+    return await new File(fileUri).arrayBuffer();
+  } catch (err: any) {
+    throw new Error(err?.message ?? 'Could not read image from device storage.');
+  }
+}
+
 export async function uploadFileToStorage(
   bucketName: string,
   fileUriOrBase64: string,
 ): Promise<string> {
-  let filename = `${uid('file')}.${fileUriOrBase64.startsWith('data:image') ? 'png' : 'jpg'}`;
-  let body: any;
-  let contentType = 'image/jpeg';
+  let filename: string;
+  let body: ArrayBuffer;
+  let contentType: string;
 
   if (fileUriOrBase64.startsWith('data:image')) {
     const base64Data = fileUriOrBase64.split(',')[1];
-    
-    // Pure JS Base64 to ArrayBuffer decoder (Hermes-safe replacement for atob)
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-    const lookup = new Uint8Array(256);
-    for (let i = 0; i < chars.length; i++) {
-      lookup[chars.charCodeAt(i)] = i;
-    }
-    let bufferLength = base64Data.length * 0.75;
-    const len = base64Data.length;
-    if (base64Data[len - 1] === '=') {
-      bufferLength--;
-      if (base64Data[len - 2] === '=') {
-        bufferLength--;
-      }
-    }
-    const bytes = new Uint8Array(bufferLength);
-    let p = 0;
-    for (let i = 0; i < len; i += 4) {
-      const encoded1 = lookup[base64Data.charCodeAt(i)];
-      const encoded2 = lookup[base64Data.charCodeAt(i + 1)];
-      const encoded3 = lookup[base64Data.charCodeAt(i + 2)];
-      const encoded4 = lookup[base64Data.charCodeAt(i + 3)];
-
-      const bytesval = (encoded1 << 18) | (encoded2 << 12) | (encoded3 << 6) | encoded4;
-      bytes[p++] = (bytesval >> 16) & 255;
-      if (p < bufferLength) {
-        bytes[p++] = (bytesval >> 8) & 255;
-        if (p < bufferLength) {
-          bytes[p++] = bytesval & 255;
-        }
-      }
-    }
-    body = bytes.buffer;
+    body = base64ToArrayBuffer(base64Data);
     contentType = 'image/png';
+    filename = `${uid('file')}.png`;
   } else {
-    let targetUri = fileUriOrBase64;
-    filename = `${uid('file')}.webp`;
+    contentType = 'image/jpeg';
+    filename = `${uid('file')}.jpg`;
     try {
       const result = await ImageManipulator.manipulateAsync(
         fileUriOrBase64,
         [{ resize: { width: 1200 } }],
-        { format: ImageManipulator.SaveFormat.WEBP, compress: 0.85 }
+        {
+          format: ImageManipulator.SaveFormat.WEBP,
+          compress: 0.85,
+          base64: true,
+        },
       );
-      targetUri = result.uri;
+      contentType = 'image/webp';
+      filename = `${uid('file')}.webp`;
+      if (result.base64) {
+        body = base64ToArrayBuffer(result.base64);
+      } else {
+        body = await localUriToArrayBuffer(result.uri);
+      }
     } catch (err) {
       console.warn('Failed to compress image to WebP, uploading original:', err);
+      body = await localUriToArrayBuffer(fileUriOrBase64);
     }
-
-    const formData = new FormData();
-    formData.append('file', {
-      uri: targetUri,
-      name: filename,
-      type: 'image/webp',
-    } as any);
-    body = formData;
-    contentType = 'multipart/form-data';
   }
 
   const { data, error } = await supabase.storage
     .from(bucketName)
-    .upload(filename, body, { contentType, cacheControl: '3600' });
+    .upload(filename, body, { contentType, cacheControl: '3600', upsert: false });
 
   if (error) {
     console.error('Storage upload error:', error);

@@ -8,7 +8,7 @@ import {
   RequestCard,
   Screen,
   SignOutButton,
-  StatusDonut,
+  StatusOverviewCard,
   StaffAttendanceCard,
   DailyWorkOverviewCard,
   Text,
@@ -93,7 +93,7 @@ export default function AdminDashboard() {
         <ActivityIndicator style={styles.loader} />
       ) : (
         <>
-          <StatusDonut summary={summary.data} />
+          <StatusOverviewCard summary={summary.data} dailyWorkUpdates={dailyWork.data ?? []} />
           <DailyWorkOverviewCard
             updates={dailyWork.data}
             loading={dailyWork.loading && !dailyWork.data}
